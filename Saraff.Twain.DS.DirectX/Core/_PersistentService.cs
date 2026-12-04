@@ -12,101 +12,207 @@
  *
  *  You should have received a copy of the GNU General Public License
  *  along with the Saraff DirectX DS.  If not, see <https://www.gnu.org/licenses/>.
- *
- * Этот файл — часть Saraff DirectX DS.
- *
- * Saraff DirectX DS - свободная программа: вы можете перераспространять ее и/или
- * изменять ее на условиях Стандартной общественной лицензии GNU в том виде,
- * в каком она была опубликована Фондом свободного программного обеспечения;
- * либо версии 3 лицензии, либо (по вашему выбору) любой более поздней
- * версии.
- *
- * Saraff DirectX DS распространяется в надежде, что она будет полезной,
- * но БЕЗО ВСЯКИХ ГАРАНТИЙ; даже без неявной гарантии ТОВАРНОГО ВИДА
- * или ПРИГОДНОСТИ ДЛЯ ОПРЕДЕЛЕННЫХ ЦЕЛЕЙ. Подробнее см. в Стандартной
- * общественной лицензии GNU.
- *
- * Вы должны были получить копию Стандартной общественной лицензии GNU
- * вместе с этой программой. Если это не так, см. <https://www.gnu.org/licenses/>.
  */
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Runtime.Serialization.Formatters.Soap;
-using System.Text;
-using Microsoft.Win32;
+using System.Xml.Linq;
 using Saraff.Twain.DS.DirectX.ComponentModel;
+
+#if NETFRAMEWORK
+using Microsoft.Win32;
+#endif
 
 namespace Saraff.Twain.DS.DirectX.Core {
 
     internal sealed class _PersistentService : Component, IPersistent {
-        private const string _keyName = "Software\\SARAFF\\E44C2DC8-363D-4DCB-8EF1-0FFD72B54673";
-        private RegistryKey _key = null;
+        private const string _legacyKeyName = "Software\\SARAFF\\E44C2DC8-363D-4DCB-8EF1-0FFD72B54673";
+        private static readonly object _sync = new object();
+        private readonly string _settingsPath;
+        private bool _loaded;
+        private bool _isTransferImmediately;
+        private string _sourceMonikerString;
+        private Size _sourceSnapshotResolution;
+        private Size _sourceVideoResolution;
+        private RotateFlipType _rotateFlipType=RotateFlipType.RotateNoneFlipNone;
+
+        public _PersistentService() {
+            var _dir=Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SARAFF",
+                typeof(MediaDataSource).GUID.ToString("D"));
+            this._settingsPath=Path.Combine(_dir, "settings.xml");
+        }
 
         #region IPersistent
 
         public bool IsTransferImmediately {
-            get => (int)this.RegistryKey.GetValue(nameof(_PersistentService.IsTransferImmediately), 0) == 1;
-            set => this.RegistryKey.SetValue(nameof(_PersistentService.IsTransferImmediately), value ? 1 : 0, RegistryValueKind.DWord);
+            get {
+                this.EnsureLoaded();
+                return this._isTransferImmediately;
+            }
+            set {
+                this.EnsureLoaded();
+                this._isTransferImmediately=value;
+                this.Save();
+            }
         }
 
         public string SourceMonikerString {
-            get => this.RegistryKey.GetValue(nameof(_PersistentService.SourceMonikerString)) as string;
-            set => this.RegistryKey.SetValue(nameof(_PersistentService.SourceMonikerString), value);
+            get {
+                this.EnsureLoaded();
+                return this._sourceMonikerString;
+            }
+            set {
+                this.EnsureLoaded();
+                this._sourceMonikerString=value;
+                this.Save();
+            }
         }
 
         public Size SourceSnapshotResolution {
             get {
-                using(var _stream = new MemoryStream(this.RegistryKey.GetValue(nameof(_PersistentService.SourceSnapshotResolution), new byte[0]) as byte[])) {
-                    if(_stream.Length == 0) {
-                        return Size.Empty;
-                    }
-                    return (Size)new SoapFormatter().Deserialize(_stream);
-                }
+                this.EnsureLoaded();
+                return this._sourceSnapshotResolution;
             }
             set {
-                using(var _stream = new MemoryStream()) {
-                    new SoapFormatter().Serialize(_stream, value);
-                    this.RegistryKey.SetValue(nameof(_PersistentService.SourceSnapshotResolution), _stream.ToArray(), RegistryValueKind.Binary);
-                }
+                this.EnsureLoaded();
+                this._sourceSnapshotResolution=value;
+                this.Save();
             }
         }
 
         public Size SourceVideoResolution {
             get {
-                using(var _stream = new MemoryStream(this.RegistryKey.GetValue(nameof(_PersistentService.SourceVideoResolution), new byte[0]) as byte[])) {
-                    if(_stream.Length == 0) {
-                        return Size.Empty;
-                    }
-                    return (Size)new SoapFormatter().Deserialize(_stream);
-                }
+                this.EnsureLoaded();
+                return this._sourceVideoResolution;
             }
             set {
-                using(var _stream = new MemoryStream()) {
-                    new SoapFormatter().Serialize(_stream, value);
-                    this.RegistryKey.SetValue(nameof(_PersistentService.SourceVideoResolution), _stream.ToArray(), RegistryValueKind.Binary);
-                }
+                this.EnsureLoaded();
+                this._sourceVideoResolution=value;
+                this.Save();
             }
         }
 
         public RotateFlipType RotateFlipType {
-            get => (RotateFlipType)(int)this.RegistryKey.GetValue(nameof(_PersistentService.RotateFlipType), RotateFlipType.RotateNoneFlipNone);
-            set => this.RegistryKey.SetValue(nameof(_PersistentService.RotateFlipType), (int)value, RegistryValueKind.DWord);
+            get {
+                this.EnsureLoaded();
+                return this._rotateFlipType;
+            }
+            set {
+                this.EnsureLoaded();
+                this._rotateFlipType=value;
+                this.Save();
+            }
         }
 
         #endregion
 
+        [IoC.ServiceRequired]
+        public Extensions.ILog Log { get; set; }
+
         protected override void Dispose(bool disposing) {
             if(disposing) {
-                this._key?.Dispose();
-                this._key = null;
+                this.Save();
             }
             base.Dispose(disposing);
         }
 
-        private RegistryKey RegistryKey => this._key ?? (this._key = Registry.CurrentUser.CreateSubKey(_PersistentService._keyName, RegistryKeyPermissionCheck.ReadWriteSubTree));
+        private void EnsureLoaded() {
+            if(this._loaded) {
+                return;
+            }
+            lock(_sync) {
+                if(this._loaded) {
+                    return;
+                }
+                try {
+                    if(File.Exists(this._settingsPath)) {
+                        this.Load(File.ReadAllText(this._settingsPath));
+                    } else {
+                        this.MigrateLegacySettings();
+                    }
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
+                } finally {
+                    this._loaded=true;
+                }
+            }
+        }
+
+        private void Load(string text) {
+            var _root=XElement.Parse(text);
+            this._isTransferImmediately=ReadBool(_root, "IsTransferImmediately");
+            this._sourceMonikerString=ReadString(_root, "SourceMonikerString");
+            this._sourceSnapshotResolution=ReadSize(_root, "SourceSnapshotResolution");
+            this._sourceVideoResolution=ReadSize(_root, "SourceVideoResolution");
+            this._rotateFlipType=(RotateFlipType)ReadInt(_root, "RotateFlipType");
+        }
+
+        private void Save() {
+            if(!this._loaded) {
+                return;
+            }
+            lock(_sync) {
+                try {
+                    var _dir=Path.GetDirectoryName(this._settingsPath);
+                    Directory.CreateDirectory(_dir);
+                    var _root=new XElement(
+                        "Settings",
+                        new XAttribute("IsTransferImmediately", this._isTransferImmediately ? "true" : "false"),
+                        new XAttribute("SourceMonikerString", this._sourceMonikerString ?? string.Empty),
+                        new XAttribute("SourceSnapshotResolution", FormatSize(this._sourceSnapshotResolution)),
+                        new XAttribute("SourceVideoResolution", FormatSize(this._sourceVideoResolution)),
+                        new XAttribute("RotateFlipType", (int)this._rotateFlipType));
+                    _root.Save(this._settingsPath);
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
+                }
+            }
+        }
+
+        private void MigrateLegacySettings() {
+#if NETFRAMEWORK
+            try {
+                using(var _key=Registry.CurrentUser.OpenSubKey(_legacyKeyName, false)) {
+                    if(_key==null) {
+                        return;
+                    }
+                    this._isTransferImmediately=((int)_key.GetValue(nameof(IPersistent.IsTransferImmediately), 0))==1;
+                    this._sourceMonikerString=_key.GetValue(nameof(IPersistent.SourceMonikerString)) as string;
+                    this._rotateFlipType=(RotateFlipType)(int)_key.GetValue(nameof(IPersistent.RotateFlipType), (int)RotateFlipType.RotateNoneFlipNone);
+                }
+            } catch(Exception ex) {
+                this.Log?.Write(ex);
+            }
+#endif
+        }
+
+        private static string FormatSize(Size value) => value.IsEmpty ? string.Empty : $"{value.Width}x{value.Height}";
+
+        private static bool ReadBool(XElement root, string name) {
+            var _attr=root.Attribute(name);
+            return _attr!=null && bool.TryParse(_attr.Value, out var _value) && _value;
+        }
+
+        private static int ReadInt(XElement root, string name) {
+            var _attr=root.Attribute(name);
+            return _attr!=null && int.TryParse(_attr.Value, out var _value) ? _value : 0;
+        }
+
+        private static string ReadString(XElement root, string name) => root.Attribute(name)?.Value;
+
+        private static Size ReadSize(XElement root, string name) {
+            var _value=ReadString(root, name);
+            if(string.IsNullOrEmpty(_value)) {
+                return Size.Empty;
+            }
+            var _parts=_value.Split('x');
+            if(_parts.Length!=2 || !int.TryParse(_parts[0], out var _width) || !int.TryParse(_parts[1], out var _height)) {
+                return Size.Empty;
+            }
+            return new Size(_width, _height);
+        }
     }
 }

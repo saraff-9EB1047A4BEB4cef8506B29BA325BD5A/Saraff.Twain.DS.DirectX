@@ -43,6 +43,7 @@ using Saraff.Twain.DS.DirectX.ComponentModel;
 namespace Saraff.Twain.DS.DirectX.UI {
 
     internal sealed partial class DataSourceForm : Form {
+        private bool _done;
 
         public DataSourceForm() {
             this.InitializeComponent();
@@ -77,7 +78,8 @@ namespace Saraff.Twain.DS.DirectX.UI {
                 this.filterInfoViewBindingSource.Position = this.VideoDevices()?.Position ?? this.filterInfoViewBindingSource.Position;
                 this.filterInfoViewBindingSource.CurrentChanged += this._FilterInfoViewBindingSourceCurrentChanged;
 
-                this.VideoDevices().SnapshotFrame += this._FrameHandler;
+                this.AcquiredImages.ImageAdded += this._ImageAdded;
+                this.AcquiredImages.Cleared += this._ImagesCleared;
                 this._Connect();
                 this._IsTransferImmediately = this.PersistentService?.IsTransferImmediately ?? false;
             } catch(Exception ex) {
@@ -88,12 +90,16 @@ namespace Saraff.Twain.DS.DirectX.UI {
         protected override void OnClosed(EventArgs e) {
             base.OnClosed(e);
             try {
-                this.VideoDevices().SnapshotFrame -= this._FrameHandler;
+                this.AcquiredImages.ImageAdded -= this._ImageAdded;
+                this.AcquiredImages.Cleared -= this._ImagesCleared;
 
                 if(this.PersistentService != null) {
                     this.PersistentService.IsTransferImmediately = this._IsTransferImmediately;
                     this.PersistentService.SourceSnapshotResolution = this._CurrentShapshotView?.Value.FrameSize ?? Size.Empty;
-                    this.PersistentService.RotateFlipType = this._CurrentRotateFlipTypeView.RotateFlipType;
+                    this.PersistentService.SourceVideoResolution = this._CurrentVideoView?.Value.FrameSize ?? Size.Empty;
+                    if(this._CurrentRotateFlipTypeView!=null) {
+                        this.PersistentService.RotateFlipType = this._CurrentRotateFlipTypeView.RotateFlipType;
+                    }
                 }
             } catch(Exception ex) {
                 this.Log?.Write(ex);
@@ -101,31 +107,50 @@ namespace Saraff.Twain.DS.DirectX.UI {
         }
 
         private void OnDoneCallback(EventArgs e) {
-            this.DoneCallback?.Invoke(this, e);
-
-            foreach(var _item in this.flowLayoutPanel1.Controls
-                .Cast<ThumbnailControl>()
-                .Where(x => x.ImageTag == null || !x.ImageTag.Flags.HasFlag(ImageFlags.Hidden))
-                .ToList()) {
-
-                _item.Remove();
+            try {
+                this._done=true;
+                this.DoneCallback?.Invoke(this, e);
+                this._ClearThumbnails();
+                this.AcquiredImages.RemoveHidden();
+            } catch(Exception ex) {
+                this.Log?.Write(ex);
             }
         }
 
-        private void _FrameHandler(object sender, AForge.Video.NewFrameEventArgs e) => this.Invoke(new MethodInvoker(() => {
+        private void _ImageAdded(object sender, AcquiredImageEventArgs e) {
+            this.MarshalToUi(() => this._AddThumbnail(e.Id));
+        }
+
+        private void _ImagesCleared(object sender, EventArgs e) {
+            this.MarshalToUi(this._ClearThumbnails);
+        }
+
+        private void MarshalToUi(Action action) {
+            if(this.IsDisposed || this.Disposing) {
+                return;
+            }
             try {
-                var _image = e.Frame.Clone() as Bitmap;
-                _image.RotateFlip(this._CurrentRotateFlipTypeView.RotateFlipType);
-                this._AddThumbnail(this.AcquiredImages.Add(_image));
-                if(this._IsTransferImmediately) {
-                    this.OnDoneCallback(EventArgs.Empty);
+                if(this.IsHandleCreated && this.InvokeRequired) {
+                    this.BeginInvoke(action);
+                } else {
+                    action();
                 }
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
-        }));
+        }
+
+        private void _ClearThumbnails() {
+            foreach(var _control in this.flowLayoutPanel1.Controls.OfType<ThumbnailControl>().ToList()) {
+                this.flowLayoutPanel1.Controls.Remove(_control);
+                _control.Dispose();
+            }
+        }
 
         private  void _AddThumbnail(Guid guid) {
+            if(this._done || this.IsDisposed || this.Disposing) {
+                return;
+            }
             var _control = this.Factory.CreateInstance<ThumbnailControl>(i => i("guid", guid));
             this.flowLayoutPanel1.Controls.Add(_control);
             this.flowLayoutPanel1.ScrollControlIntoView(_control);
@@ -179,7 +204,8 @@ namespace Saraff.Twain.DS.DirectX.UI {
         }
 
         private void _Disconnect() {
-            this.snapshotBindingSource.CurrentChanged -= this._SnapshotBindingSourceCurrentChanged;
+            this.snapshotBindingSource.CurrentChanged-=this._SnapshotBindingSourceCurrentChanged;
+            this.videoBindingSource.CurrentChanged-=this._VideoBindingSourceCurrentChanged;
             if(this.player.VideoSource != null) {
                 this.player.SignalToStop();
                 this.player.WaitForStop();
@@ -188,11 +214,22 @@ namespace Saraff.Twain.DS.DirectX.UI {
         }
 
         private void _Resize() {
-            var _frame = this._CurrentVideoView.Value.FrameSize;
+            var _capability=this._CurrentVideoView?.Value;
+            var _rotate=this._CurrentRotateFlipTypeView;
+            if(_capability==null || _rotate==null) {
+                return;
+            }
 
-            var _area = Screen.PrimaryScreen.WorkingArea.Size;
-            var _width = this.Width - this.player.Width + (this._CurrentRotateFlipTypeView.IsToSide ? _frame.Height : _frame.Width);
-            var _height = this.Height - this.player.Height + (this._CurrentRotateFlipTypeView.IsToSide ? _frame.Width : _frame.Height);
+            var _frame=_capability.FrameSize;
+            if(_frame.Width<=0 || _frame.Height<=0) {
+                return;
+            }
+
+            var _area=Screen.PrimaryScreen.WorkingArea.Size;
+            var _playerWidth=Math.Max(1, this.player.Width);
+            var _playerHeight=Math.Max(1, this.player.Height);
+            var _width=Math.Max(1, this.Width-_playerWidth+(_rotate.IsToSide ? _frame.Height : _frame.Width));
+            var _height=Math.Max(1, this.Height-_playerHeight+(_rotate.IsToSide ? _frame.Width : _frame.Height));
 
             if(_width < _area.Width && _height < _area.Height) {
                 this.Width = _width;

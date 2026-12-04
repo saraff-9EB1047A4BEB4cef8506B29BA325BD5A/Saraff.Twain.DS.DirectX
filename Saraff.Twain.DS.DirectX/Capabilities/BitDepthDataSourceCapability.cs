@@ -43,7 +43,13 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
     [DataSourceCapability(TwCap.BitDepth, TwType.UInt16, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set | TwQC.Reset, Get = TwOn.Enum)]
     internal sealed class BitDepthDataSourceCapability : EnumDataSourceCapability<ushort> {
 
-        protected override Collection<ushort> CoreValues => new Collection<ushort> { (ushort)(this.Devices().Current.SnapshotResolution ?? this.Devices().Current.SnapshotCapabilities.First()).BitCount };
+        protected override Collection<ushort> CoreValues {
+            get {
+                var _device=this.Devices().Current;
+                var _capability=_device?.SnapshotResolution ?? _device?.SnapshotCapabilities?.FirstOrDefault();
+                return new Collection<ushort> { (ushort)(_capability?.BitCount ?? 24) };
+            }
+        }
 
         protected override int CurrentIndexCore => 0;
 

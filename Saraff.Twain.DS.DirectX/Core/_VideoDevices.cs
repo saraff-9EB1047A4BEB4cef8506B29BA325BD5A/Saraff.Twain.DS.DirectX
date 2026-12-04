@@ -55,23 +55,24 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 return this._current;
             }
             set {
-                for(var _prev = this.Current; _prev != null; _prev = null) {
-                    _prev.SnapshotFrame -= this._SnapshotFrameHandler;
-                    _prev.SnapshotFrame -= this._NewFrameHandler;
+                var _prev=this.Current;
+                if(_prev!=null) {
+                    _prev.SnapshotFrame-=this._SnapshotFrameHandler;
+                    _prev.NewFrame-=this._NewFrameHandler;
                 }
 
-                this._current = value;
+                this._current=value;
 
-                var _val = this.Current;
-                if(_val == null) {
-                    throw new ArgumentOutOfRangeException();
+                var _val=this.Current;
+                if(_val==null) {
+                    throw new ArgumentOutOfRangeException(nameof(value));
                 }
-                _val.ProvideSnapshots = true;
-                _val.SnapshotFrame += this._SnapshotFrameHandler;
-                _val.NewFrame += this._NewFrameHandler;
+                _val.ProvideSnapshots=true;
+                _val.SnapshotFrame+=this._SnapshotFrameHandler;
+                _val.NewFrame+=this._NewFrameHandler;
 
-                if(this.PersistentServise != null) {
-                    this.PersistentServise.SourceMonikerString = _val.Source;
+                if(this.PersistentServise!=null) {
+                    this.PersistentServise.SourceMonikerString=_val.Source;
                 }
             }
         }
@@ -97,32 +98,59 @@ namespace Saraff.Twain.DS.DirectX.Core {
         }
 
         public void SimulateTrigger() {
+            var _device=this.Current;
+            if(_device==null) {
+                return;
+            }
             if(this.IsSnapshotSupported) {
-                this.Current.SimulateTrigger();
+                _device.SimulateTrigger();
             } else {
-                this._newFrameRequired = true;
+                this._newFrameRequired=true;
             }
         }
 
         public VideoCapabilities SnapshotResolution {
-            get => this.IsSnapshotSupported ? this.Current.SnapshotResolution : this.Current.VideoResolution;
+            get {
+                var _device=this.Current;
+                if(_device==null) {
+                    return null;
+                }
+                return this.IsSnapshotSupported ? _device.SnapshotResolution : _device.VideoResolution;
+            }
             set {
+                var _device=this.Current;
+                if(_device==null) {
+                    return;
+                }
                 if(this.IsSnapshotSupported) {
-                    this.Current.SnapshotResolution = value;
+                    _device.SnapshotResolution=value;
                 } else {
-                    this.Current.VideoResolution = value;
+                    _device.VideoResolution=value;
                 }
             }
         }
 
-        public VideoCapabilities[] SnapshotCapabilities => this.IsSnapshotSupported ? this.Current.SnapshotCapabilities : this.Current.VideoCapabilities;
-
-        public VideoCapabilities VideoResolution {
-            get => this.Current.VideoResolution;
-            set => this.Current.VideoResolution = value;
+        public VideoCapabilities[] SnapshotCapabilities {
+            get {
+                var _device=this.Current;
+                if(_device==null) {
+                    return new VideoCapabilities[0];
+                }
+                return this.IsSnapshotSupported ? _device.SnapshotCapabilities : _device.VideoCapabilities;
+            }
         }
 
-        public VideoCapabilities[] VideoCapabilities => this.Current.VideoCapabilities;
+        public VideoCapabilities VideoResolution {
+            get => this.Current?.VideoResolution;
+            set {
+                var _device=this.Current;
+                if(_device!=null) {
+                    _device.VideoResolution=value;
+                }
+            }
+        }
+
+        public VideoCapabilities[] VideoCapabilities => this.Current?.VideoCapabilities ?? new VideoCapabilities[0];
 
         public event EventHandler<NewFrameEventArgs> NewFrame;
 
@@ -130,10 +158,13 @@ namespace Saraff.Twain.DS.DirectX.Core {
 
         #endregion
 
-        private bool IsSnapshotSupported => this.Current.SnapshotCapabilities.Length > 0;
+        private bool IsSnapshotSupported => (this.Current?.SnapshotCapabilities?.Length ?? 0)>0;
 
         [IoC.ServiceRequired]
         public IPersistent PersistentServise { get; set; }
+
+        [IoC.ServiceRequired]
+        public Extensions.ILog Log { get; set; }
 
         protected override void Dispose(bool disposing) {
             base.Dispose(disposing);
@@ -147,13 +178,25 @@ namespace Saraff.Twain.DS.DirectX.Core {
             if(this._newFrameRequired) {
                 try {
                     this.SnapshotFrame?.Invoke(this, e);
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
                 } finally {
-                    this._newFrameRequired = false;
+                    this._newFrameRequired=false;
                 }
             }
-            this.NewFrame?.Invoke(this, e);
+            try {
+                this.NewFrame?.Invoke(this, e);
+            } catch(Exception ex) {
+                this.Log?.Write(ex);
+            }
         }
 
-        private void _SnapshotFrameHandler(object sender, NewFrameEventArgs e) => this.SnapshotFrame?.Invoke(this, e);
+        private void _SnapshotFrameHandler(object sender, NewFrameEventArgs e) {
+            try {
+                this.SnapshotFrame?.Invoke(this, e);
+            } catch(Exception ex) {
+                this.Log?.Write(ex);
+            }
+        }
     }
 }

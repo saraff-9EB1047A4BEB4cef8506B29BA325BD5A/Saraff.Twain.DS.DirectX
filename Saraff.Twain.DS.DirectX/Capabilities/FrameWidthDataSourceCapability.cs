@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -41,7 +41,7 @@ using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.Capabilities {
 
-    [DataSourceCapability((TwCap)0x9002, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set, Get = TwOn.Enum)]
+    [DataSourceCapability((TwCap)0x9002, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set | TwQC.Reset, Get = TwOn.Enum)]
     internal sealed class FrameWidthDataSourceCapability : EnumDataSourceCapability<int> {
 
         #region EnumDataSourceCapability
@@ -56,10 +56,13 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
                 }
                 return this.SnapshotWidth
                     .Select((x, i) => new { Element = x, Index = i })
-                    .First(x=>x.Element==_snapshot.FrameSize.Width).Index;
+                    .FirstOrDefault(x=>x.Element==_snapshot.FrameSize.Width)?.Index ?? this.DefaultIndexCore;
             }
             set {
                 var _device = this.Devices.Current;
+                if(_device==null) {
+                    return;
+                }
                 var _val = this.SnapshotWidth.ElementAt(value);
                 _device.SnapshotResolution = _device.SnapshotCapabilities.FirstOrDefault(x => x.FrameSize.Width == _val);
             }
@@ -72,7 +75,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
         [IoC.ServiceRequired]
         public IVideoDevices Devices { get; set; }
 
-        private IEnumerable<int> SnapshotWidth => this.Devices.Current.SnapshotCapabilities
+        private IEnumerable<int> SnapshotWidth => (this.Devices.Current?.SnapshotCapabilities ?? new VideoCapabilities[0])
             .Select(x => x.FrameSize.Width)
             .Distinct()
             .OrderByDescending(x => x);

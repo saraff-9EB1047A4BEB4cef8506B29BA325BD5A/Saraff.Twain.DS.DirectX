@@ -1,0 +1,79 @@
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="$(var.ProductName)"
+      Manufacturer="SARAFF SOFTWARE"
+      Version="$(var.Version)"
+      UpgradeCode="$(var.UpgradeCode)"
+      Language="1033"
+      Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of $(var.ProductName) is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="INSTALLED_VARIANT">
+      <RegistrySearch Id="InstalledVariantSearch"
+                      Root="HKLM"
+                      Key="SOFTWARE\SARAFF\Saraff.Twain.DS.DirectX\$(var.MsiPlatform)"
+                      Name="Variant"
+                      Type="raw" />
+    </Property>
+
+    <Launch Condition="NOT INSTALLED_VARIANT OR INSTALLED_VARIANT = &quot;$(var.RuntimeLabel)&quot;" Message="Another Saraff DirectX DS runtime variant is installed for this architecture. Uninstall it before installing $(var.ProductName)." />
+
+    <StandardDirectory Id="WindowsFolder">
+      <Merge Id="TwainDsm" Language="1033" SourceFile="$(var.TwainMsm)" DiskId="1" />
+      <Directory Id="TwainDir" Name="$(var.TwainDirName)">
+        <Directory Id="DsDir" Name="{E44C2DC8-363D-4DCB-8EF1-0FFD72B54673}" />
+      </Directory>
+    </StandardDirectory>
+
+    <Directory Id="GlobalAssemblyCache" Name="GlobalAssemblyCache" />
+
+    <ComponentGroup Id="ProductFiles" Directory="DsDir">
+<?if $(var.RuntimeLabel) = "net48" ?>
+      <!-- The net48 .ds resolves its private dependencies through the GAC. -->
+      <Files Include="$(var.StageDir)\**">
+        <Exclude Files="$(var.StageDir)\Saraff.Twain.DS.dll" />
+        <Exclude Files="$(var.StageDir)\Saraff.IoC.dll" />
+      </Files>
+<?else?>
+      <Files Include="$(var.StageDir)\**" />
+<?endif?>
+    </ComponentGroup>
+
+<?if $(var.RuntimeLabel) = "net48" ?>
+    <ComponentGroup Id="GacAssemblies" Directory="GlobalAssemblyCache">
+      <Component Id="GacSaraffTwainDs" Guid="6AA07C59-03E3-4E0C-A991-4323D50B37A6">
+        <File Id="GacSaraffTwainDsFile" Source="$(var.StageDir)\Saraff.Twain.DS.dll" Assembly=".net" KeyPath="yes" />
+      </Component>
+      <Component Id="GacSaraffIoC" Guid="E223096F-8535-49CD-A5E0-893D2DD1B582">
+        <File Id="GacSaraffIoCFile" Source="$(var.StageDir)\Saraff.IoC.dll" Assembly=".net" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+<?endif?>
+
+    <ComponentGroup Id="InstallMarker" Directory="TARGETDIR">
+      <Component Id="InstallMarkerComponent" Guid="*">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\SARAFF\Saraff.Twain.DS.DirectX\$(var.MsiPlatform)">
+          <RegistryValue Name="Variant" Type="string" Value="$(var.RuntimeLabel)" KeyPath="yes" />
+          <RegistryValue Name="Product" Type="string" Value="$(var.ProductName)" />
+        </RegistryKey>
+        <RemoveFolder Id="RemoveDsDir" On="uninstall" Directory="DsDir" />
+        <RemoveFolder Id="RemoveTwainDir" On="uninstall" Directory="TwainDir" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="$(var.ProductName)" Level="1">
+      <ComponentGroupRef Id="ProductFiles" />
+      <ComponentGroupRef Id="InstallMarker" />
+<?if $(var.RuntimeLabel) = "net48" ?>
+      <ComponentGroupRef Id="GacAssemblies" />
+<?endif?>
+      <MergeRef Id="TwainDsm" />
+    </Feature>
+  </Package>
+</Wix>
+
+
+
+

@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -39,7 +39,7 @@ using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.Capabilities {
 
-    [DataSourceCapability((TwCap)0x9004, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set, Get = TwOn.Enum)]
+    [DataSourceCapability((TwCap)0x9004, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set | TwQC.Reset, Get = TwOn.Enum)]
     internal sealed class FrameBppDataSourceCapability : EnumDataSourceCapability<int> {
 
         #region EnumDataSourceCapability
@@ -54,10 +54,13 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
                 }
                 return this.SnapshotBpp
                     .Select((x, i) => new { Element = x, Index = i })
-                    .First(x => x.Element == _snapshot.BitCount).Index;
+                    .FirstOrDefault(x => x.Element == _snapshot.BitCount)?.Index ?? this.DefaultIndexCore;
             }
             set {
                 var _device = this.Devices.Current;
+                if(_device==null) {
+                    return;
+                }
                 var _width = this.SnapshotWidth;
                 var _height = this.SnapshotHeight;
                 var _bpp = this.SnapshotBpp.ElementAt(value);

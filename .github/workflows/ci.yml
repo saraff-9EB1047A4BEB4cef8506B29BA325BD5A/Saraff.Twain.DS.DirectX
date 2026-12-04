@@ -1,0 +1,34 @@
+name: build
+
+on:
+  push:
+    branches: [ master, main, 'refactor/**' ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build, test, stage and package
+        shell: pwsh
+        run: .\build.ps1 -Configuration Release
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: saraff-twain-ds-directx
+          path: artifacts/**
+          if-no-files-found: error

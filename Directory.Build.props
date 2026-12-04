@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep NuGet packages inside the repository so both C# and C++/CLI projects
+         can reference the same restored locations. -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)packages</RestorePackagesPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='Saraff.Twain.DS.DirectX.DSX'">
+    <!-- The net48 and net8 managed projects share the same source directory. -->
+    <BaseIntermediateOutputPath>obj\net8\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

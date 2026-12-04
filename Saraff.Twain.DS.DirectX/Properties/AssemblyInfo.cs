@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -29,14 +29,11 @@
  * Вы должны были получить копию Стандартной общественной лицензии GNU
  * вместе с этой программой. Если это не так, см. <https://www.gnu.org/licenses/>.
  */
+#if !NETCOREAPP
+
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Saraff.Twain.DS;
-using Saraff.Twain.DS.DirectX;
-using Saraff.Twain.DS.DirectX.ComponentModel;
-using Extensions = Saraff.Twain.DS.Extensions;
-using IoC = Saraff.Twain.DS.IoC;
 
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
@@ -68,11 +65,7 @@ using IoC = Saraff.Twain.DS.IoC;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("1.0.4.717")]
-[assembly: AssemblyFileVersion("1.0.4.717")]
+[assembly: AssemblyVersion("1.0.9.0")]
+[assembly: AssemblyFileVersion("1.0.9.0")]
 
-[assembly: DataSource(typeof(MediaDataSource), MaxConnectionCount = 1)]
-[assembly: IoC.BindService(typeof(Extensions.ILog), typeof(Saraff.Twain.DS.DirectX.Core._LogService))]
-[assembly: IoC.BindService(typeof(IVideoDevices), typeof(Saraff.Twain.DS.DirectX.Core._VideoDevices))]
-[assembly: IoC.BindService(typeof(IAcquiredImages), typeof(Saraff.Twain.DS.DirectX.Core._AcquiredImages))]
-[assembly: IoC.BindService(typeof(IPersistent), typeof(Saraff.Twain.DS.DirectX.Core._PersistentService))]
+#endif

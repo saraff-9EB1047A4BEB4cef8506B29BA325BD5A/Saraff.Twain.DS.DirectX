@@ -1,0 +1,12 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>ProductName=Saraff DirectX DS (net48, x64);Version=1.0.9;UpgradeCode={FB0C24AE-529D-491E-9FC2-43B5D17A1CED};MsiPlatform=x64;RuntimeLabel=net48;TwainDirName=twain_64;TwainMsm=..\MergeModules\TWAINDSM64.msm;StageDir=..\artifacts\net48\x64</DefineConstants>
+  </PropertyGroup>
+</Project>
+
+
+
+
+

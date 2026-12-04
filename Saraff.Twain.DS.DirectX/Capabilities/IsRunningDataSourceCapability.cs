@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -39,7 +39,7 @@ using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.Capabilities {
 
-    [DataSourceCapability((TwCap)0x9005, TwType.Bool, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set, Get = TwOn.Enum)]
+    [DataSourceCapability((TwCap)0x9005, TwType.Bool, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set | TwQC.Reset, Get = TwOn.Enum)]
     internal sealed class IsRunningDataSourceCapability : EnumDataSourceCapability<bool> {
 
         #region EnumDataSourceCapability

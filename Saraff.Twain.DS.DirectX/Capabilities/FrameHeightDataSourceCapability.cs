@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -34,12 +34,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using AForge.Video.DirectShow;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.Capabilities {
 
-    [DataSourceCapability((TwCap)0x9003, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set, Get = TwOn.Enum)]
+    [DataSourceCapability((TwCap)0x9003, TwType.Int32, SupportedOperations = TwQC.Get | TwQC.GetCurrent | TwQC.GetDefault | TwQC.Set | TwQC.Reset, Get = TwOn.Enum)]
     internal sealed class FrameHeightDataSourceCapability : EnumDataSourceCapability<int> {
 
         #region EnumDataSourceCapability
@@ -54,10 +55,13 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
                 }
                 return this.SnapshotHeight
                     .Select((x, i) => new { Element = x, Index = i })
-                    .First(x => x.Element == _snapshot.FrameSize.Height).Index;
+                    .FirstOrDefault(x => x.Element == _snapshot.FrameSize.Height)?.Index ?? this.DefaultIndexCore;
             }
             set {
                 var _device = this.Devices.Current;
+                if(_device==null) {
+                    return;
+                }
                 var _width = this.SnapshotWidth;
                 var _height = this.SnapshotHeight.ElementAt(value);
                 _device.SnapshotResolution = _device.SnapshotCapabilities.FirstOrDefault(x => x.FrameSize.Width == _width && x.FrameSize.Height == _height);
@@ -76,7 +80,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
         private IEnumerable<int> SnapshotHeight {
             get {
                 var _width = this.SnapshotWidth;
-                return this.Devices.Current.SnapshotCapabilities
+                return (this.Devices.Current?.SnapshotCapabilities ?? new VideoCapabilities[0])
                     .Where(x => x.FrameSize.Width == _width)
                     .Select(x => x.FrameSize.Height)
                     .Distinct()

@@ -1,0 +1,44 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.VC.opendb
+*.ncb
+*.aps
+*.cache
+
+# Build output
+bin/
+obj/
+artifacts/
+packages/
+TestResults/
+*.log
+
+# VS Code
+.vscode/
+
+# Installer output
+installer/**/bin/
+installer/**/obj/
+*.wixobj
+*.wixpdb
+*.msi
+*.msm
+*.wixlib
+*.nupkg
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Relate MCP store and local agent config
+.kilo/
+graph.rl
