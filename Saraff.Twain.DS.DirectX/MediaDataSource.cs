@@ -39,6 +39,7 @@ namespace Saraff.Twain.DS.DirectX {
         private System.Windows.Forms.FormClosedEventHandler _formClosedHandler;
         private bool _capturePaused;
         private bool _xferPending;
+        private System.Threading.Timer _autoCaptureTimer;
 
         protected override RectangleF CurrentImageLayout {
             get {
@@ -77,6 +78,7 @@ namespace Saraff.Twain.DS.DirectX {
                     this._form.Show();
                 } else {
                     this.VideoDevices.Current?.Start();
+                    this._ScheduleAutoCapture();
                 }
             } catch(Exception ex) {
                 this.Log?.Write(ex);
@@ -103,8 +105,9 @@ namespace Saraff.Twain.DS.DirectX {
                     _device.WaitForStop();
                 }
 
-                this._capturePaused=false;
-                this._xferPending=false;
+                this._autoCaptureTimer?.Dispose();
+                this._autoCaptureTimer=null;
+                this.ResetTransferState();
                 this.AcquiredImages?.ClearAll();
             } catch(Exception ex) {
                 this.Log?.Write(ex);
@@ -131,7 +134,8 @@ namespace Saraff.Twain.DS.DirectX {
                 this._capturePaused=_xferCount>=0;
 
                 if(_xferCount<0) {
-                    this.XferEnvironment.PendingXfersIndeterminate=true;
+                    this.XferEnvironment.PendingXfersIndeterminate=false;
+                    this.XferEnvironment.PendingXfers=(ushort)Math.Min(Math.Max(_available,1), ushort.MaxValue);
                 } else {
                     var _pending=_xferCount>0 ? Math.Min(_xferCount, _available) : _available;
                     if(_pending<=0) {
@@ -150,8 +154,9 @@ namespace Saraff.Twain.DS.DirectX {
 
         protected override void OnEndXfer() {
             try {
+                this._autoCaptureTimer?.Dispose();
+                this._autoCaptureTimer=null;
                 this.ResetTransferState();
-                this.AcquiredImages?.ClearAll();
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
@@ -160,6 +165,8 @@ namespace Saraff.Twain.DS.DirectX {
 
         protected override void OnResetXfer() {
             try {
+                this._autoCaptureTimer?.Dispose();
+                this._autoCaptureTimer=null;
                 this.ResetTransferState();
                 this.AcquiredImages?.ClearAll();
             } catch(Exception ex) {
@@ -173,6 +180,34 @@ namespace Saraff.Twain.DS.DirectX {
                 return null;
             }
             return this.AcquiredImages.TryTake(5000, out var _image) ? _image : null;
+        }
+
+        private void _ScheduleAutoCapture() {
+            var _dev=this.VideoDevices?.Current;
+            if(_dev==null) {
+                return;
+            }
+            var _target=this.Expr;
+            if(_target<=0) {
+                return;
+            }
+            this._autoCaptureTimer?.Dispose();
+            System.Threading.Timer _timer=null;
+            _timer=new System.Threading.Timer(_ => {
+                try {
+                    if((this.AcquiredImages?.AvailableCount ?? 0)>=_target) {
+                        _timer?.Dispose();
+                        return;
+                    }
+                    if(!_dev.IsRunning) {
+                        return;
+                    }
+                    this.VideoDevices.SimulateTrigger();
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
+                }
+            }, null, 1000, 1000);
+            this._autoCaptureTimer=_timer;
         }
 
         private void _FrameHandler(object sender, AForge.Video.NewFrameEventArgs e) {
@@ -205,16 +240,44 @@ namespace Saraff.Twain.DS.DirectX {
                 return;
             }
 
-            var _xferCount=this.GetXferCount();
-            if(this.PersistentService?.IsTransferImmediately ?? false) {
+            var _immediately=this.PersistentService?.IsTransferImmediately ?? false;
+            if(this._form!=null) {
+                // In UI mode the transfer starts immediately only when the option is enabled;
+                // otherwise it starts from the Done button.
+                if(_immediately && this.AcquiredImages.AvailableCount>0) {
+                    this.OnXferReady();
+                }
+                return;
+            }
+
+            if(_immediately) {
                 if(this.AcquiredImages.AvailableCount>0) {
                     this.OnXferReady();
                 }
                 return;
             }
 
-            if(_xferCount<0 || this.AcquiredImages.AvailableCount>=Math.Max(_xferCount, 1)) {
+            var _target=this.Expr;
+            if(_target<=0) {
+                return;
+            }
+            if(this.AcquiredImages.AvailableCount>=_target) {
                 this.OnXferReady();
+            }
+        }
+
+        private int Expr {
+            get {
+                var _xferCount=this.GetXferCount();
+                if(_xferCount<0) {
+                    try {
+                        return Convert.ToBoolean(this[TwCap.FeederEnabled].Value) ? 2 : 1;
+                    } catch(Exception ex) {
+                        this.Log?.Write(ex);
+                        return 1;
+                    }
+                }
+                return _xferCount;
             }
         }
 

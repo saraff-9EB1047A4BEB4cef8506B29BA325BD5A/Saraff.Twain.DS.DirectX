@@ -22,14 +22,14 @@
     <PackageReference Include="AForge.Imaging" Version="2.2.5" />
     <PackageReference Include="AForge.Math" Version="2.2.5" />
     <PackageReference Include="AForge.Video" Version="2.2.5" />
-    <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="Saraff.IoC" Version="2.0.0" />
     <PackageReference Include="Saraff.Twain.DS" Version="1.3.4" />
-    <PackageReference Include="Saraff.Twain.DS.BitmapSource" Version="2.1.6" />
+    <PackageReference Include="Saraff.Twain.DS.BitmapSource" Version="2.1.7" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Saraff.Twain.DS.DirectX\Saraff.Twain.DS.DirectX.DSX.csproj" />
+    <ProjectReference Include="..\..\AForge.Video.DirectShow\AForge.Video.DirectShow.csproj" />
   </ItemGroup>
 
 </Project>

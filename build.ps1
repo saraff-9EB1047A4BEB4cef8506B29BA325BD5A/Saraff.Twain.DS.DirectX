@@ -7,6 +7,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $solution = Join-Path $root 'Saraff.Twain.DS.DirectX.sln'
 
+$forgeSource = Join-Path $root 'extern\AForge.NET\Sources\Video.DirectShow\VideoCaptureDevice.cs'
+if(-not (Test-Path $forgeSource)) {
+    Write-Host 'Initializing git submodules'
+    & git -C $root submodule update --init --recursive
+    if($LASTEXITCODE -ne 0) { throw 'Submodule initialization failed.' }
+}
+
 function Get-MSBuild {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if(Test-Path $vswhere) {

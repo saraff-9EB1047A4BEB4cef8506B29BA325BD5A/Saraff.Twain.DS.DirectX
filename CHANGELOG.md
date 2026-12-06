@@ -28,8 +28,20 @@
 - Logging is standardized on `Saraff.Twain.DS.Extensions.ILog`; the previous
   `_LogService.Write(Exception)` bug is fixed.
 - Persistence moved from `SoapFormatter`/registry to a shared XML settings file.
+- `AForge.Video.DirectShow` is now built from the `AForge.NET` fork in the
+  `extern/AForge.NET` submodule instead of the 2.2.5 NuGet package. The fork
+  contains post-2.2.5 fixes (software-trigger snapshot detection, removal of the
+  four-second snapshot startup delay, JPEG decoding); the assembly keeps the
+  2.2.5 identity and public key token, so it remains a drop-in replacement.
+- Bumped the net48 DS and installer to 1.0.12 and the net8 DS and installer to
+  1.0.22 so the MSI major-upgrades over earlier 1.0.11/1.0.21 builds and
+  installs the rebuilt `AForge.Video.DirectShow.dll`.
 
 ### Fixed
+
+- Non-UI MSG_ENABLEDS now schedules a SimulateTrigger snapshot after the camera starts, so 050/070 transfers do not depend on the operator pressing the physical camera button at the right moment. UI mode still uses the form. net8 1.0.11.
+
+- net8 build now sets Product/Company so the DS identity is Saraff DirectX DS / SARAFF SOFTWARE instead of the assembly name; without it MSG_OPENDS with the expected product name returns NODS. net8 version 1.0.10.
 
 - The DataSourceForm FormClosed handler is now unsubscribed when MSG_DISABLEDS closes the form. Previously the DS closed its own form after the first UI transfer, which fired FormClosed -> MSG_CLOSEDSREQ and aborted the next cycle with SUCCESS MSG_CLOSEDSREQ. Bumped to 1.0.9.
 - MSG_DISABLEDS now waits for the video capture device to stop (WaitForStop) before the next MSG_ENABLEDS, so the second non-UI transfer cycle can restart the camera; previously it timed out or Acquire() returned null. Bumped to 1.0.8.

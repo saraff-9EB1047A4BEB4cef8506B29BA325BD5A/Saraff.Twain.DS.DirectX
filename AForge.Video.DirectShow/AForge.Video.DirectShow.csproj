@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <AssemblyName>AForge.Video.DirectShow</AssemblyName>
+    <RootNamespace>AForge.Video.DirectShow</RootNamespace>
+    <Version>2.2.5.0</Version>
+    <AssemblyVersion>2.2.5.0</AssemblyVersion>
+    <FileVersion>2.2.5.0</FileVersion>
+    <ForkDir>$(MSBuildThisFileDirectory)..\extern\AForge.NET</ForkDir>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>$(ForkDir)\Sources\Video.DirectShow\AForge.Video.DirectShow.snk</AssemblyOriginatorKeyFile>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);NU1701;CS0618;CA1416;SYSLIB0006</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AForge" Version="2.2.5" />
+    <PackageReference Include="AForge.Video" Version="2.2.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(ForkDir)\Sources\Video.DirectShow\**\*.cs"
+             Exclude="$(ForkDir)\Sources\Video.DirectShow\bin\**;$(ForkDir)\Sources\Video.DirectShow\obj\**;$(ForkDir)\Sources\Video.DirectShow\VideoCaptureDeviceForm*.cs;$(ForkDir)\Sources\Video.DirectShow\Properties\Resources.Designer.cs" />
+  </ItemGroup>
+
+  <Target Name="CheckAForgeFork" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(ForkDir)\Sources\Video.DirectShow\VideoCaptureDevice.cs')"
+           Text="The AForge.NET submodule is missing. Run: git submodule update --init --recursive" />
+  </Target>
+
+</Project>

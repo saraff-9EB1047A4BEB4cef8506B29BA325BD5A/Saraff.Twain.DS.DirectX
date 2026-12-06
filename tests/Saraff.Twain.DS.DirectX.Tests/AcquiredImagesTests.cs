@@ -77,6 +77,15 @@ namespace Saraff.Twain.DS.DirectX.Tests {
         }
 
         [Fact]
+        public void AForgeDirectShow_IsBuiltFromFork() {
+            var _type=typeof(AForge.Video.DirectShow.VideoCaptureDevice);
+
+            Assert.Equal(new Version(2, 2, 5, 0), _type.Assembly.GetName().Version);
+            Assert.NotNull(_type.GetProperty("PreferJpegEncoding"));
+            Assert.NotNull(_type.GetProperty("JpegEncodingEnabled"));
+        }
+
+        [Fact]
         public void AForgeDirectShow_CanEnumerateDevicesOnNet8() {
             var _devices=new AForge.Video.DirectShow.FilterInfoCollection(AForge.Video.DirectShow.FilterCategory.VideoInputDevice);
             Assert.NotNull(_devices);

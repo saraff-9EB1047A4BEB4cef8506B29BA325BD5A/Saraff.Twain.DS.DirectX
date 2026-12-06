@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Package</OutputType>
     <InstallerPlatform>x64</InstallerPlatform>
-    <DefineConstants>ProductName=Saraff DirectX DS (net8, x64);Version=1.0.9;UpgradeCode={C8A3F4D1-0A91-4AA7-9C41-3D6A8B7E1202};MsiPlatform=x64;RuntimeLabel=net8;TwainDirName=twain_64;TwainMsm=..\MergeModules\TWAINDSM64.msm;StageDir=..\artifacts\net8\x64</DefineConstants>
+    <DefineConstants>ProductName=Saraff DirectX DS (net8, x64);Version=1.0.23;UpgradeCode={C8A3F4D1-0A91-4AA7-9C41-3D6A8B7E1202};MsiPlatform=x64;RuntimeLabel=net8;TwainDirName=twain_64;TwainMsm=..\MergeModules\TWAINDSM64.msm;StageDir=..\artifacts\net8\x64</DefineConstants>
   </PropertyGroup>
 </Project>
 
