@@ -34,7 +34,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
-using AForge.Video.DirectShow;
+using Saraff.Twain.DS.DirectShow;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
 
@@ -49,7 +49,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
             this.Devices = devices;
 
             this._values = new Collection<string>(this.Devices.Get()
-                .Select(x => new FilterInfo(x.Source).Name)
+                .Select(x => x.Name)
                 .ToList());
         }
 

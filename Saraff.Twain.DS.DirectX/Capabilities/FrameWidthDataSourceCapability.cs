@@ -35,7 +35,7 @@ using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Linq;
 using System.Text;
-using AForge.Video.DirectShow;
+using Saraff.Twain.DS.DirectShow;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
 

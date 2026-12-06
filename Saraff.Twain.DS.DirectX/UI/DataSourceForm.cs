@@ -37,7 +37,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using AForge.Video.DirectShow;
+using Saraff.Twain.DS.DirectShow;
 using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.UI {
@@ -198,7 +198,8 @@ namespace Saraff.Twain.DS.DirectX.UI {
 
                 this._Resize();
 
-                this.player.VideoSource = _device;
+                this.player.RotateFlipType=this._CurrentRotateFlipTypeView?.RotateFlipType ?? RotateFlipType.RotateNoneFlipNone;
+                this.player.Device=_device;
                 this.player.Start();
             }
         }
@@ -206,10 +207,10 @@ namespace Saraff.Twain.DS.DirectX.UI {
         private void _Disconnect() {
             this.snapshotBindingSource.CurrentChanged-=this._SnapshotBindingSourceCurrentChanged;
             this.videoBindingSource.CurrentChanged-=this._VideoBindingSourceCurrentChanged;
-            if(this.player.VideoSource != null) {
+            if(this.player.Device != null) {
                 this.player.SignalToStop();
                 this.player.WaitForStop();
-                this.player.VideoSource = null;
+                this.player.Device=null;
             }
         }
 
@@ -321,7 +322,18 @@ namespace Saraff.Twain.DS.DirectX.UI {
 
         private void _RotateFlipTypeViewBindingSourceCurrentChanged(object sender, EventArgs e) {
             try {
+                this.player.RotateFlipType=this._CurrentRotateFlipTypeView?.RotateFlipType ?? RotateFlipType.RotateNoneFlipNone;
                 this._Resize();
+            } catch(Exception ex) {
+                this.Log?.Write(ex);
+            }
+        }
+
+        private void _TransferImmediatelyCheckedChanged(object sender, EventArgs e) {
+            try {
+                if(this.PersistentService!=null) {
+                    this.PersistentService.IsTransferImmediately=this.transferImmediatelyCheckBox.Checked;
+                }
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
@@ -343,14 +355,6 @@ namespace Saraff.Twain.DS.DirectX.UI {
             }
         }
 
-        private void _PlayerNewFrame(object sender, ref Bitmap image) {
-            try {
-                image.RotateFlip(this._CurrentRotateFlipTypeView.RotateFlipType);
-            } catch(Exception ex) {
-                this.Log?.Write(ex);
-            }
-        }
-
         #endregion
 
         public event EventHandler DoneCallback;
@@ -358,20 +362,15 @@ namespace Saraff.Twain.DS.DirectX.UI {
         public sealed class FilterInfoView {
 
             [IoC.ServiceRequired]
-            public FilterInfoView(VideoCaptureDevice device) {
+            public FilterInfoView(VideoDevice device) {
                 this.VideoDevice = device;
-                this.FilterInfo = new FilterInfo(device.Source);
             }
 
-            public VideoCaptureDevice VideoDevice {
+            public VideoDevice VideoDevice {
                 get; private set;
             }
 
-            public FilterInfo FilterInfo {
-                get; private set;
-            }
-
-            public string Name => this.FilterInfo.Name;
+            public string Name => this.VideoDevice.Name;
         }
 
         public sealed class CapabilityView {

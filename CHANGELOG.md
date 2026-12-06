@@ -28,16 +28,28 @@
 - Logging is standardized on `Saraff.Twain.DS.Extensions.ILog`; the previous
   `_LogService.Write(Exception)` bug is fixed.
 - Persistence moved from `SoapFormatter`/registry to a shared XML settings file.
-- `AForge.Video.DirectShow` is now built from the `AForge.NET` fork in the
-  `extern/AForge.NET` submodule instead of the 2.2.5 NuGet package. The fork
-  contains post-2.2.5 fixes (software-trigger snapshot detection, removal of the
-  four-second snapshot startup delay, JPEG decoding); the assembly keeps the
-  2.2.5 identity and public key token, so it remains a drop-in replacement.
-- Bumped the net48 DS and installer to 1.0.12 and the net8 DS and installer to
-  1.0.22 so the MSI major-upgrades over earlier 1.0.11/1.0.21 builds and
-  installs the rebuilt `AForge.Video.DirectShow.dll`.
+- Replaced all AForge packages and the `extern/AForge.NET` submodule with the
+  project-owned `Saraff.Twain.DS.DirectShow` wrapper on top of
+  `DirectShowLib.Standard` 2.1.0. The wrapper preserves DirectShow device
+  enumeration, video/snapshot capabilities, `PIN_CATEGORY_STILL`,
+  `IAMVideoControl` trigger handling, MJPEG fallback and the fixed
+  no-four-second-delay snapshot behavior. `VideoSourcePlayer` was replaced by a
+  small `VideoPreviewControl`.
+- Bumped the net48 and net8 DS, the DirectShow wrapper and all four installers
+  to 1.0.25 so the MSI packages major-upgrade over the previous 1.0.24 builds
+  and install `Saraff.Twain.DS.DirectShow.dll` and `DirectShowLib.dll` instead
+  of the AForge assemblies.
 
 ### Fixed
+- DirectShow capability probing now rejects driver-reported
+  `VIDEO_STREAM_CONFIG_CAPS` sizes larger than the managed structure, and
+  RGB24 frame conversion validates sizes with 64-bit arithmetic to prevent
+  out-of-bounds native reads.
+- Capability probing no longer races with camera startup or caches transient
+  empty results; trigger-only still pins remain supported when
+  `ExternalTriggerEnable` fails; device enumeration is sorted by name again.
+- The preview control keeps only one pending frame, and MJPEG fallback decodes
+  directly into a 24bpp bitmap.
 
 - Non-UI MSG_ENABLEDS now schedules a SimulateTrigger snapshot after the camera starts, so 050/070 transfers do not depend on the operator pressing the physical camera button at the right moment. UI mode still uses the form. net8 1.0.11.
 

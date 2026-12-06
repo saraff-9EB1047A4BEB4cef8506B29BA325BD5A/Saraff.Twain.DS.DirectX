@@ -36,8 +36,7 @@ Managed packages (latest, restored by NuGet):
 - `Saraff.Twain.DS` 1.3.4
 - `Saraff.Twain.DS.BitmapSource` 2.1.6
 - `Saraff.IoC` 2.0.0
-- `AForge`, `AForge.Controls`, `AForge.Imaging`, `AForge.Math` and `AForge.Video` 2.2.5 from NuGet (no newer upstream release)
-- `AForge.Video.DirectShow` built from the `AForge.NET` fork in the `extern/AForge.NET` submodule. The fork includes post-2.2.5 fixes (software-trigger snapshot detection, removal of the four-second snapshot startup delay and JPEG decoding), and the assembly keeps the 2.2.5 identity and public key token so it remains a drop-in replacement.
+- `DirectShowLib.Standard` 2.1.0 (LGPL-2.1). The DS uses it through the project-owned `Saraff.Twain.DS.DirectShow` wrapper, which keeps the still-image pin, `IAMVideoControl` trigger and MJPEG handling.
 
 Unmanaged requirements:
 
@@ -50,7 +49,7 @@ Prerequisites:
 
 - Visual Studio 2022/2026 with C++ desktop workload and the .NET Framework 4.8 targeting pack
 - .NET 8 SDK (see `global.json`)
-- Git (the `extern/AForge.NET` submodule supplies the fixed `AForge.Video.DirectShow` sources)
+- Git
 - WiX Toolset is restored automatically via `WixToolset.Sdk` NuGet packages
 
 Run:
@@ -61,17 +60,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Configuration R
 
 The script:
 
-1. initializes the `extern/AForge.NET` submodule when it is missing and restores NuGet packages into the repository-local `packages` folder;
+1. restores NuGet packages into the repository-local `packages` folder;
 2. builds the solution for x86 and x64;
 3. runs the unit tests;
 4. stages `artifacts\net48\{x86,x64}` and `artifacts\net8\{x86,x64}`;
 5. builds WiX MSI packages into `artifacts\installers`.
-
-Manual builds need the submodule first:
-
-```powershell
-git submodule update --init --recursive
-```
 
 Manual solution builds use the `x86` and `x64` solution platforms. The `Any CPU` platform builds only managed projects and the sample.
 
@@ -98,8 +91,7 @@ Upgrade from the pre-refactoring 1.0.4 net48 installer is supported through the 
 ## Project layout
 
 - `Saraff.Twain.DS.DirectX` вЂ” managed DS sources (net48 project and net8 SDK-style project).
-- `AForge.Video.DirectShow` вЂ” multi-target wrapper that builds the fixed `AForge.Video.DirectShow` sources from `extern/AForge.NET`.
-- `extern/AForge.NET` вЂ” `AForge.NET` fork submodule.
+- `Saraff.Twain.DS.DirectShow` вЂ” multi-target DirectShow wrapper (device enumeration, capture, still pin and trigger) built on `DirectShowLib.Standard`.
 - `Saraff.Twain.DS_x86`, `Saraff.Twain.DS_x64` вЂ” net48 C++/CLI entry points.
 - `Saraff.Twain.DSX_x86`, `Saraff.Twain.DSX_x64` вЂ” net8 C++/CLI managed assemblies.
 - `Saraff.Twain.DSXShim_x86`, `Saraff.Twain.DSXShim_x64` вЂ” native net8 `.ds` shims.
@@ -109,4 +101,4 @@ Upgrade from the pre-refactoring 1.0.4 net48 installer is supported through the 
 
 ## License
 
-The Saraff DirectX DS is distributed under GPL 3.0 or later. See `Saraff.Twain.DS.DirectX\COPYING.txt`. Saraff framework packages are licensed under LGPL-3.0-or-later. `AForge.NET` and the built `AForge.Video.DirectShow` assembly are licensed under LGPL-3.0-or-later; see `extern/AForge.NET/License.txt`.
+The Saraff DirectX DS is distributed under GPL 3.0 or later. See `Saraff.Twain.DS.DirectX\COPYING.txt`. Saraff framework packages are licensed under LGPL-3.0-or-later. `DirectShowLib.Standard` is licensed under LGPL-2.1; its license and source link are available from the `DirectShowLib.Standard` NuGet package.

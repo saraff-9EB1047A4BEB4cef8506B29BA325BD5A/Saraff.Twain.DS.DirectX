@@ -35,20 +35,19 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Text;
-using AForge.Video;
-using AForge.Video.DirectShow;
+using Saraff.Twain.DS.DirectShow;
 using Saraff.Twain.DS.DirectX.ComponentModel;
 
 namespace Saraff.Twain.DS.DirectX.Core {
 
     internal sealed class _VideoDevices : Component, IVideoDevices {
-        private List<VideoCaptureDevice> _devices = null;
+        private List<VideoDevice> _devices = null;
         private int _current = -1;
         private bool _newFrameRequired = false;
 
         #region IVideoDevices
 
-        public VideoCaptureDevice Current => this.Get()?.ElementAtOrDefault(this.Position);
+        public VideoDevice Current => this.Get()?.ElementAtOrDefault(this.Position);
 
         public int Position {
             get { 
@@ -59,6 +58,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 if(_prev!=null) {
                     _prev.SnapshotFrame-=this._SnapshotFrameHandler;
                     _prev.NewFrame-=this._NewFrameHandler;
+                    _prev.VideoSourceError-=this._VideoSourceErrorHandler;
                 }
 
                 this._current=value;
@@ -70,6 +70,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 _val.ProvideSnapshots=true;
                 _val.SnapshotFrame+=this._SnapshotFrameHandler;
                 _val.NewFrame+=this._NewFrameHandler;
+                _val.VideoSourceError+=this._VideoSourceErrorHandler;
 
                 if(this.PersistentServise!=null) {
                     this.PersistentServise.SourceMonikerString=_val.Source;
@@ -77,11 +78,10 @@ namespace Saraff.Twain.DS.DirectX.Core {
             }
         }
 
-        public List<VideoCaptureDevice> Get() {
+        public List<VideoDevice> Get() {
             if(this._devices == null) {
-                this._devices = new FilterInfoCollection(FilterCategory.VideoInputDevice)
-                    .Cast<FilterInfo>()
-                    .Select(x => new VideoCaptureDevice(x.MonikerString))
+                this._devices = VideoDeviceInfo.Enumerate()
+                    .Select(x => new VideoDevice(x))
                     .ToList();
                 if(this._devices.Count > 0) {
                     var _source = this.PersistentServise?.SourceMonikerString;
@@ -152,9 +152,9 @@ namespace Saraff.Twain.DS.DirectX.Core {
 
         public VideoCapabilities[] VideoCapabilities => this.Current?.VideoCapabilities ?? new VideoCapabilities[0];
 
-        public event EventHandler<NewFrameEventArgs> NewFrame;
+        public event EventHandler<VideoFrameEventArgs> NewFrame;
 
-        public event EventHandler<NewFrameEventArgs> SnapshotFrame;
+        public event EventHandler<VideoFrameEventArgs> SnapshotFrame;
 
         #endregion
 
@@ -174,7 +174,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
             }
         }
 
-        private void _NewFrameHandler(object sender, NewFrameEventArgs e) {
+        private void _NewFrameHandler(object sender, VideoFrameEventArgs e) {
             if(this._newFrameRequired) {
                 try {
                     this.SnapshotFrame?.Invoke(this, e);
@@ -191,12 +191,16 @@ namespace Saraff.Twain.DS.DirectX.Core {
             }
         }
 
-        private void _SnapshotFrameHandler(object sender, NewFrameEventArgs e) {
+        private void _SnapshotFrameHandler(object sender, VideoFrameEventArgs e) {
             try {
                 this.SnapshotFrame?.Invoke(this, e);
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
+        }
+
+        private void _VideoSourceErrorHandler(object sender, VideoSourceErrorEventArgs e) {
+            this.Log?.Write(new InvalidOperationException(e.Description));
         }
     }
 }

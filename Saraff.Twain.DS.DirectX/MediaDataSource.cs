@@ -210,7 +210,7 @@ namespace Saraff.Twain.DS.DirectX {
             this._autoCaptureTimer=_timer;
         }
 
-        private void _FrameHandler(object sender, AForge.Video.NewFrameEventArgs e) {
+        private void _FrameHandler(object sender, Saraff.Twain.DS.DirectShow.VideoFrameEventArgs e) {
             if(this._capturePaused) {
                 return;
             }

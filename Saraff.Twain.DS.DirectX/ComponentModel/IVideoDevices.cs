@@ -33,18 +33,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using AForge.Video;
-using AForge.Video.DirectShow;
+using Saraff.Twain.DS.DirectShow;
 
 namespace Saraff.Twain.DS.DirectX.ComponentModel {
 
     public interface IVideoDevices {
 
-        List<VideoCaptureDevice> Get();
+        List<VideoDevice> Get();
 
         void SimulateTrigger();
 
-        VideoCaptureDevice Current { get; }
+        VideoDevice Current { get; }
 
         int Position { get; set; }
 
@@ -56,8 +55,8 @@ namespace Saraff.Twain.DS.DirectX.ComponentModel {
 
         VideoCapabilities[] VideoCapabilities { get; }
 
-        event EventHandler<NewFrameEventArgs> NewFrame;
+        event EventHandler<VideoFrameEventArgs> NewFrame;
 
-        event EventHandler<NewFrameEventArgs> SnapshotFrame;
+        event EventHandler<VideoFrameEventArgs> SnapshotFrame;
     }
 }

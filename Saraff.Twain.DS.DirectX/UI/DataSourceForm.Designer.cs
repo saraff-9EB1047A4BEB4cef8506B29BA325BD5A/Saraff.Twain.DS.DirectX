@@ -56,7 +56,7 @@ namespace Saraff.Twain.DS.DirectX.UI {
         private void InitializeComponent() {
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(DataSourceForm));
-            this.player = new AForge.Controls.VideoSourcePlayer();
+            this.player = new Saraff.Twain.DS.DirectX.UI.VideoPreviewControl();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.doneButton = new System.Windows.Forms.Button();
@@ -91,8 +91,6 @@ namespace Saraff.Twain.DS.DirectX.UI {
             this.player.Name = "player";
             this.player.Size = new System.Drawing.Size(493, 386);
             this.player.TabIndex = 0;
-            this.player.VideoSource = null;
-            this.player.NewFrame += new AForge.Controls.VideoSourcePlayer.NewFrameHandler(this._PlayerNewFrame);
             // 
             // splitContainer1
             // 
@@ -246,6 +244,7 @@ namespace Saraff.Twain.DS.DirectX.UI {
             this.transferImmediatelyCheckBox.TabIndex = 2;
             this.transferImmediatelyCheckBox.Text = "Transfer immediately after acquire";
             this.transferImmediatelyCheckBox.UseVisualStyleBackColor = true;
+            this.transferImmediatelyCheckBox.CheckedChanged += new System.EventHandler(this._TransferImmediatelyCheckedChanged);
             // 
             // comboBox3
             // 
@@ -296,7 +295,7 @@ namespace Saraff.Twain.DS.DirectX.UI {
 
         #endregion
 
-        private AForge.Controls.VideoSourcePlayer player;
+        private Saraff.Twain.DS.DirectX.UI.VideoPreviewControl player;
         private System.Windows.Forms.SplitContainer splitContainer1;
         private System.Windows.Forms.Button doneButton;
         private System.Windows.Forms.Button acquireButton;

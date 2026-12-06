@@ -2,6 +2,9 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using DirectShowLib;
+using Saraff.Twain.DS.DirectShow;
 using Saraff.Twain.DS.DirectX.Core;
 using Xunit;
 
@@ -71,29 +74,50 @@ namespace Saraff.Twain.DS.DirectX.Tests {
         }
 
         [Fact]
-        public void AForgeDirectShowAssembly_LoadsOnNet8() {
-            Assert.NotNull(typeof(AForge.Video.DirectShow.VideoCaptureDevice));
-            Assert.NotNull(typeof(AForge.Video.DirectShow.FilterInfoCollection));
+        public void DirectShowAssembly_LoadsOnNet8() {
+            Assert.NotNull(typeof(VideoDevice));
+            Assert.NotNull(typeof(VideoDeviceInfo));
+            Assert.NotNull(typeof(DirectShowLib.DsDevice));
         }
 
         [Fact]
-        public void AForgeDirectShow_IsBuiltFromFork() {
-            var _type=typeof(AForge.Video.DirectShow.VideoCaptureDevice);
-
-            Assert.Equal(new Version(2, 2, 5, 0), _type.Assembly.GetName().Version);
-            Assert.NotNull(_type.GetProperty("PreferJpegEncoding"));
-            Assert.NotNull(_type.GetProperty("JpegEncodingEnabled"));
-        }
-
-        [Fact]
-        public void AForgeDirectShow_CanEnumerateDevicesOnNet8() {
-            var _devices=new AForge.Video.DirectShow.FilterInfoCollection(AForge.Video.DirectShow.FilterCategory.VideoInputDevice);
+        public void DirectShow_CanEnumerateDevicesOnNet8() {
+            var _devices=VideoDeviceInfo.Enumerate();
             Assert.NotNull(_devices);
         }
 
         [Fact]
-        public void AForgeControlsPlayer_LoadsOnNet8() {
-            Assert.NotNull(typeof(AForge.Controls.VideoSourcePlayer));
+        public void CapsBufferSize_RejectsLargerDriverStructures() {
+            var _structSize=Marshal.SizeOf(typeof(VideoStreamConfigCaps));
+
+            Assert.False(VideoCapabilities.TryGetCapsBufferSize(-1, out _));
+            Assert.True(VideoCapabilities.TryGetCapsBufferSize(0, out var _zeroSize));
+            Assert.True(_zeroSize>=_structSize);
+            Assert.True(VideoCapabilities.TryGetCapsBufferSize(_structSize, out var _exactSize));
+            Assert.True(_exactSize>=_structSize);
+            Assert.False(VideoCapabilities.TryGetCapsBufferSize(_structSize+1, out _));
+        }
+
+        [Fact]
+        public void CalculateRgbStride_RejectsInvalidDimensions() {
+            Assert.Equal(1920, VideoDevice.CalculateRgbStride(640, 24));
+            Assert.Equal(4, VideoDevice.CalculateRgbStride(1, 24));
+            Assert.Equal(0, VideoDevice.CalculateRgbStride(0, 24));
+            Assert.Equal(0, VideoDevice.CalculateRgbStride(-1, 24));
+            Assert.Equal(0, VideoDevice.CalculateRgbStride(int.MaxValue, 24));
+        }
+
+        [Fact]
+        public void VideoCapabilities_UsesFrameSizeAndBitCountForEquality() {
+            var _first=new VideoCapabilities(new Size(640, 480), 24, 30, 60);
+            var _second=new VideoCapabilities(new Size(640, 480), 24, 15, 30);
+            var _third=new VideoCapabilities(new Size(640, 480), 32, 30, 60);
+
+            Assert.Equal(_first, _second);
+            Assert.Equal(_first.GetHashCode(), _second.GetHashCode());
+            Assert.NotEqual(_first, _third);
+            Assert.True(_first==_second);
+            Assert.True(_first!=_third);
         }
 
         [Fact]
