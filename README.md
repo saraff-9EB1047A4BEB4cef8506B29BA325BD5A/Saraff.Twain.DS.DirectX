@@ -4,6 +4,8 @@ Saraff DirectX DS is a TWAIN Data Source ([TWAIN Certified Driver](https://resou
 
 ![license: GPL 3.0 or later](https://img.shields.io/badge/license-GPL%203.0%20or%20later-blue?style=flat&logo=git)
 
+Latest release: [1.0.25](https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.DS.DirectX/releases/tag/1.0.25)
+
 ## Runtime variants
 
 The project builds and ships four variants:
