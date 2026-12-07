@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -40,6 +40,8 @@ namespace Saraff.Twain.DS.DirectX.ComponentModel {
     public interface IPersistent {
 
         bool IsTransferImmediately { get; set; }
+
+        bool UseSnapshot { get; set; }
 
         string SourceMonikerString { get; set; }
 

@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
         private readonly string _settingsPath;
         private bool _loaded;
         private bool _isTransferImmediately;
+        private bool _useSnapshot=true;
         private string _sourceMonikerString;
         private Size _sourceSnapshotResolution;
         private Size _sourceVideoResolution;
@@ -55,6 +56,18 @@ namespace Saraff.Twain.DS.DirectX.Core {
             set {
                 this.EnsureLoaded();
                 this._isTransferImmediately=value;
+                this.Save();
+            }
+        }
+
+        public bool UseSnapshot {
+            get {
+                this.EnsureLoaded();
+                return this._useSnapshot;
+            }
+            set {
+                this.EnsureLoaded();
+                this._useSnapshot=value;
                 this.Save();
             }
         }
@@ -144,6 +157,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
         private void Load(string text) {
             var _root=XElement.Parse(text);
             this._isTransferImmediately=ReadBool(_root, "IsTransferImmediately");
+            this._useSnapshot=ReadBool(_root, "UseSnapshot", true);
             this._sourceMonikerString=ReadString(_root, "SourceMonikerString");
             this._sourceSnapshotResolution=ReadSize(_root, "SourceSnapshotResolution");
             this._sourceVideoResolution=ReadSize(_root, "SourceVideoResolution");
@@ -161,6 +175,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
                     var _root=new XElement(
                         "Settings",
                         new XAttribute("IsTransferImmediately", this._isTransferImmediately ? "true" : "false"),
+                        new XAttribute("UseSnapshot", this._useSnapshot ? "true" : "false"),
                         new XAttribute("SourceMonikerString", this._sourceMonikerString ?? string.Empty),
                         new XAttribute("SourceSnapshotResolution", FormatSize(this._sourceSnapshotResolution)),
                         new XAttribute("SourceVideoResolution", FormatSize(this._sourceVideoResolution)),
@@ -191,9 +206,9 @@ namespace Saraff.Twain.DS.DirectX.Core {
 
         private static string FormatSize(Size value) => value.IsEmpty ? string.Empty : $"{value.Width}x{value.Height}";
 
-        private static bool ReadBool(XElement root, string name) {
+        private static bool ReadBool(XElement root, string name, bool defaultValue=false) {
             var _attr=root.Attribute(name);
-            return _attr!=null && bool.TryParse(_attr.Value, out var _value) && _value;
+            return _attr!=null && bool.TryParse(_attr.Value, out var _value) ? _value : defaultValue;
         }
 
         private static int ReadInt(XElement root, string name) {

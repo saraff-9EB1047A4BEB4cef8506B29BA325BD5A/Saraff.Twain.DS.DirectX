@@ -94,11 +94,12 @@ Upgrade from the pre-refactoring 1.0.4 net48 installer is supported through the 
 
 - `Saraff.Twain.DS.DirectX` вЂ” managed DS sources (net48 project and net8 SDK-style project).
 - `Saraff.Twain.DS.DirectShow` вЂ” multi-target DirectShow wrapper (device enumeration, capture, still pin and trigger) built on `DirectShowLib.Standard`.
+- `Saraff.Twain.CapSample` - net48/net8 WinForms sample for the custom capabilities `0x9001-0x9005`; builds for x86 and x64, see its own `README.md`.
 - `Saraff.Twain.DS_x86`, `Saraff.Twain.DS_x64` вЂ” net48 C++/CLI entry points.
 - `Saraff.Twain.DSX_x86`, `Saraff.Twain.DSX_x64` вЂ” net8 C++/CLI managed assemblies.
 - `Saraff.Twain.DSXShim_x86`, `Saraff.Twain.DSXShim_x64` вЂ” native net8 `.ds` shims.
 - `installer` вЂ” WiX v5 MSI projects.
-- `tests` вЂ” unit tests for the frame store.
+- `tests` вЂ” unit tests for the frame store and for the capability sample.
 - `artifacts` вЂ” generated build output (ignored by git).
 
 ## License

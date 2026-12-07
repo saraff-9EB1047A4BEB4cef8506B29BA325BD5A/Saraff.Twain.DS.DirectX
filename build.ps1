@@ -31,9 +31,34 @@ foreach($platform in @('x86','x64')) {
     if($LASTEXITCODE -ne 0) { throw "Build failed for $platform." }
 }
 
+function Get-PEMachine {
+    param([string]$Path)
+
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if($bytes.Length -lt 0x40) { throw "Not a PE file: $Path" }
+    $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+    if($peOffset -lt 0 -or $peOffset + 6 -gt $bytes.Length) { throw "Invalid PE header: $Path" }
+    return [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+}
+
+$machineByPlatform = @{ 'x86' = 0x14c; 'x64' = 0x8664 }
+foreach($platform in @('x86','x64')) {
+    foreach($tfm in @('net48','net8.0-windows')) {
+        $exe = Join-Path $root "Saraff.Twain.CapSample\bin\$platform\$Configuration\$tfm\Saraff.Twain.CapSample.exe"
+        if(-not (Test-Path -LiteralPath $exe)) { throw "CapSample executable not found: $exe" }
+        $machine = Get-PEMachine -Path $exe
+        if($machine -ne $machineByPlatform[$platform]) {
+            throw ("CapSample architecture mismatch: {0} is 0x{1:x4}, expected 0x{2:x4}" -f $exe, $machine, $machineByPlatform[$platform])
+        }
+    }
+}
+
 Write-Host 'Running tests'
 dotnet test (Join-Path $root 'tests\Saraff.Twain.DS.DirectX.Tests\Saraff.Twain.DS.DirectX.Tests.csproj') -c $Configuration --no-build -v:minimal
 if($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
+
+dotnet test (Join-Path $root 'tests\Saraff.Twain.CapSample.Tests\Saraff.Twain.CapSample.Tests.csproj') -c $Configuration -v:minimal
+if($LASTEXITCODE -ne 0) { throw 'CapSample tests failed.' }
 
 $artifacts = Join-Path $root 'artifacts'
 if(Test-Path $artifacts) {

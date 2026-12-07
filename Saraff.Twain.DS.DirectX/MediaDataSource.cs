@@ -9,6 +9,7 @@ using System;
 using System.Drawing;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Saraff.Twain.DS.BitmapSource;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
@@ -40,6 +41,7 @@ namespace Saraff.Twain.DS.DirectX {
         private bool _capturePaused;
         private bool _xferPending;
         private System.Threading.Timer _autoCaptureTimer;
+        private SynchronizationContext _syncContext;
 
         protected override RectangleF CurrentImageLayout {
             get {
@@ -68,6 +70,7 @@ namespace Saraff.Twain.DS.DirectX {
 
         protected override void OnEnableDS(bool showUI, bool modalUI, IntPtr hwnd) {
             try {
+                this._syncContext=SynchronizationContext.Current;
                 this.VideoDevices.SnapshotFrame+=this._FrameHandler;
 
                 if(showUI) {
@@ -98,6 +101,7 @@ namespace Saraff.Twain.DS.DirectX {
                 this._form=null;
 
                 this.VideoDevices.SnapshotFrame-=this._FrameHandler;
+                this._syncContext=null;
 
                 var _device=this.VideoDevices?.Current;
                 if(_device?.IsRunning ?? false) {
@@ -227,12 +231,25 @@ namespace Saraff.Twain.DS.DirectX {
                 this.AcquiredImages.Add(_image);
                 _image=null;
 
-                this.MaybeStartXfer();
+                this._PostToContext(this.MaybeStartXfer);
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             } finally {
                 _image?.Dispose();
             }
+        }
+
+        private void _PostToContext(Action action) {
+            var _context=this._syncContext;
+            if(_context!=null && SynchronizationContext.Current!=_context) {
+                try {
+                    _context.Post(_ => action(), null);
+                    return;
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
+                }
+            }
+            action();
         }
 
         private void MaybeStartXfer() {

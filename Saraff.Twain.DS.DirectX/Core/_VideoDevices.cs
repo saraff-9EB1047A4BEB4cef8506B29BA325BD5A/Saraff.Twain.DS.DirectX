@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -67,7 +67,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 if(_val==null) {
                     throw new ArgumentOutOfRangeException(nameof(value));
                 }
-                _val.ProvideSnapshots=true;
+                _val.ProvideSnapshots=this.PersistentServise?.UseSnapshot ?? false;
                 _val.SnapshotFrame+=this._SnapshotFrameHandler;
                 _val.NewFrame+=this._NewFrameHandler;
                 _val.VideoSourceError+=this._VideoSourceErrorHandler;
@@ -158,7 +158,9 @@ namespace Saraff.Twain.DS.DirectX.Core {
 
         #endregion
 
-        private bool IsSnapshotSupported => (this.Current?.SnapshotCapabilities?.Length ?? 0)>0;
+        private bool IsSnapshotSupported =>
+            (this.Current?.ProvideSnapshots ?? false) &&
+            (this.Current?.SnapshotCapabilities?.Length ?? 0)>0;
 
         [IoC.ServiceRequired]
         public IPersistent PersistentServise { get; set; }

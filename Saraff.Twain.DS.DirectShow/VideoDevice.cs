@@ -140,9 +140,9 @@ namespace Saraff.Twain.DS.DirectShow {
         public void WaitForStop() {
             var _thread=this._thread;
             if(_thread!=null) {
-                try {
-                    _thread.Join();
-                } catch {
+                if(!_thread.Join(5000)) {
+                    this.OnError(new TimeoutException("Video device did not stop within 5 seconds."));
+                    return;
                 }
             }
 
@@ -152,7 +152,6 @@ namespace Saraff.Twain.DS.DirectShow {
                 this._stopEvent=null;
             }
         }
-
         public void Stop() {
             this.SignalToStop();
             this.WaitForStop();
@@ -244,9 +243,20 @@ namespace Saraff.Twain.DS.DirectShow {
             }
 
             try {
-                using(var _session=new GraphSession(this, MediaSubType.RGB24)) {
-                    _session.Build(false);
-                    this.ApplyCapabilities(_session);
+                try {
+                    using(var _session=new GraphSession(this, MediaSubType.RGB24)) {
+                        _session.Build(false);
+                        this.ApplyCapabilities(_session);
+                    }
+                } catch(Exception _first) {
+                    try {
+                        using(var _session=new GraphSession(this, MediaSubType.MJPG)) {
+                            _session.Build(false);
+                            this.ApplyCapabilities(_session);
+                        }
+                    } catch(Exception _second) {
+                        throw new AggregateException(_first, _second);
+                    }
                 }
             } catch(Exception ex) {
                 lock(this._capabilitiesLock) {

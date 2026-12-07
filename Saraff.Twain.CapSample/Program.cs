@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace Saraff.Twain.CapSample {
@@ -12,8 +10,17 @@ namespace Saraff.Twain.CapSample {
         /// </summary>
         [STAThread]
         private static void Main() {
+#if NET8_0_OR_GREATER
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+#endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (sender, e) => MessageBox.Show(
+                e.Exception?.ToString() ?? "Unknown error.",
+                "Unexpected error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
             Application.Run(new Form1());
         }
     }

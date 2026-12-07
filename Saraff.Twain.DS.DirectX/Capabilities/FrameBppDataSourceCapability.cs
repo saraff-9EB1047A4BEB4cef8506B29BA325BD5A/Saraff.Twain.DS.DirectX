@@ -48,7 +48,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
 
         protected override int CurrentIndexCore {
             get {
-                var _snapshot = this.Devices.Current?.SnapshotResolution;
+                var _snapshot = this.Devices.SnapshotResolution;
                 if(_snapshot == null) {
                     return this.DefaultIndexCore;
                 }
@@ -64,7 +64,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
                 var _width = this.SnapshotWidth;
                 var _height = this.SnapshotHeight;
                 var _bpp = this.SnapshotBpp.ElementAt(value);
-                _device.SnapshotResolution = _device.SnapshotCapabilities
+                this.Devices.SnapshotResolution = this.Devices.SnapshotCapabilities
                     .FirstOrDefault(x => x.FrameSize.Width == _width && x.FrameSize.Height == _height && x.BitCount == _bpp);
             }
         }
@@ -84,7 +84,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
             get {
                 var _width = this.SnapshotWidth;
                 var _height = this.SnapshotHeight;
-                return this.Devices.Current.SnapshotCapabilities
+                return this.Devices.SnapshotCapabilities
                     .Where(x => x.FrameSize.Width == _width && x.FrameSize.Height == _height)
                     .Select(x => x.BitCount)
                     .Distinct()

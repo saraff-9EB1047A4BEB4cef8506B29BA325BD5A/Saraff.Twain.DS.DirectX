@@ -4,6 +4,17 @@
 
 ### Added
 
+- `Saraff.Twain.CapSample` now builds for net48 and net8.0-windows with explicit x86 and
+  x64 solution platforms, so all four DS variants can be verified.
+- `Saraff.Twain.CapSample` tests for capability-matrix enumeration, frame-size
+  restoration and image save-format selection.
+- Sample diagnostics: status bar with DS, device, frame size, `IsRunning` and the last
+  error; window title shows target framework and process bitness.
+- The sample's Acquire button turns into `Cancel` while waiting for the shutter, and the
+  DS, device and frame-size controls are locked during acquisition. A 30-second watchdog
+  cancels an acquisition that produces no image.
+- The sample probes the other video devices when the current device reports no frame
+  sizes and logs diagnostics to `%TEMP%\Saraff.Twain.CapSample.log`.
 - net8.0-windows managed build alongside the existing net48 build.
 - x86 and x64 variants for both net48 and net8.
 - Native net8 `.ds` shim that loads the C++/CLI net8 assembly with
@@ -15,8 +26,32 @@
 - CI workflow building all four variants, running tests and producing artifacts.
 - `Directory.Build.props`, `NuGet.Config`, `global.json` and `.gitignore`.
 
+### Fixed
+
+- Snapshot transfer is now initiated on the client UI synchronization context. Previously
+  the still-pin/video frame callback raised `XferReady` on the capture thread, and the
+  TWAIN client rejected the follow-up `XferMech` query with "TWAIN operations must be
+  performed on the same thread"; the image never reached the application.
+- The still-image pin remains the default for devices that support it. Set
+  `UseSnapshot=false` in `settings.xml` to capture snapshots from the video stream when a
+  camera's still-pin trigger stalls.
+- `MSG_DISABLEDS` waits for the capture thread with a five-second timeout and logs a
+  diagnostic instead of blocking the client UI indefinitely when a camera does not stop.
+- `FrameWidth`, `FrameHeight`, `FrameBpp` and `BitDepth` now follow the effective
+  video/snapshot mode from `IVideoDevices`, so the reported sizes match the captured
+  image.
+
 ### Changed
 
+- `Saraff.Twain.DS.DirectShow` capability probing now falls back to the MJPG media
+  subtype when the RGB24 probe fails, matching the capture startup path.
+- `Saraff.Twain.CapSample` was migrated to an SDK-style multi-target project and no
+  longer produces a 32-bit-preferred executable for the x64 platform.
+- The sample now restores the original frame size after enumerating capabilities and
+  keeps TWAIN logic outside the WinForms form (`TwainSession`, `FrameSizeCatalog`).
+- The sample saves images in JPEG, PNG, BMP or TIFF to the exact path confirmed by the
+  save dialog instead of always writing JPEG or rewriting the extension; unsupported
+  extensions are rejected.
 - Upgraded `Saraff.Twain.DS` to 1.3.3, `Saraff.Twain.DS.BitmapSource` to 2.1.6,
   `Saraff.IoC` to 2.0.0 and `Saraff.Twain` (sample) to 1.0.35.
 - Retargeted net48 projects to .NET Framework 4.8 and the VS 2022+ toolset.

@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -45,8 +45,8 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
 
         protected override Collection<ushort> CoreValues {
             get {
-                var _device=this.Devices().Current;
-                var _capability=_device?.SnapshotResolution ?? _device?.SnapshotCapabilities?.FirstOrDefault();
+                var _devices=this.Devices();
+                var _capability=_devices?.SnapshotResolution ?? _devices?.SnapshotCapabilities?.FirstOrDefault();
                 return new Collection<ushort> { (ushort)(_capability?.BitCount ?? 24) };
             }
         }

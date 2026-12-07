@@ -1,4 +1,4 @@
-﻿/*  This file is part of the Saraff DirectX DS.
+/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -65,10 +65,6 @@ namespace Saraff.Twain.CapSample {
             this.toolStripSeparator2 = new System.Windows.Forms.ToolStripSeparator();
             this.deviceToolStripComboBox = new System.Windows.Forms.ToolStripComboBox();
             this.sizeToolStripDropDownButton = new System.Windows.Forms.ToolStripDropDownButton();
-            this.aToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
-            this.aAToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
-            this.bToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
-            this.toolStripTextBox1 = new System.Windows.Forms.ToolStripTextBox();
             this.twain32 = new Saraff.Twain.Twain32(this.components);
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
@@ -113,13 +109,13 @@ namespace Saraff.Twain.CapSample {
             this.acquireToolStripButton.Text = "Acquire";
             this.acquireToolStripButton.Click += new System.EventHandler(this._AcquireClick);
             // 
-            // savetoolStripButton
+            // saveToolStripButton
             // 
             this.saveToolStripButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.saveToolStripButton.Enabled = false;
-            this.saveToolStripButton.Image = ((System.Drawing.Image)(resources.GetObject("savetoolStripButton.Image")));
+            this.saveToolStripButton.Image = ((System.Drawing.Image)(resources.GetObject("saveToolStripButton.Image")));
             this.saveToolStripButton.ImageTransparentColor = System.Drawing.Color.Magenta;
-            this.saveToolStripButton.Name = "savetoolStripButton";
+            this.saveToolStripButton.Name = "saveToolStripButton";
             this.saveToolStripButton.Size = new System.Drawing.Size(23, 22);
             this.saveToolStripButton.Text = "Save";
             this.saveToolStripButton.Click += new System.EventHandler(this._SaveClick);
@@ -152,9 +148,6 @@ namespace Saraff.Twain.CapSample {
             // sizeToolStripDropDownButton
             // 
             this.sizeToolStripDropDownButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.sizeToolStripDropDownButton.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.aToolStripMenuItem1,
-            this.bToolStripMenuItem1});
             this.sizeToolStripDropDownButton.Image = ((System.Drawing.Image)(resources.GetObject("sizeToolStripDropDownButton.Image")));
             this.sizeToolStripDropDownButton.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.sizeToolStripDropDownButton.Name = "sizeToolStripDropDownButton";
@@ -162,39 +155,12 @@ namespace Saraff.Twain.CapSample {
             this.sizeToolStripDropDownButton.Text = "WxH@BPP";
             this.sizeToolStripDropDownButton.Visible = false;
             // 
-            // aToolStripMenuItem1
-            // 
-            this.aToolStripMenuItem1.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.aAToolStripMenuItem1});
-            this.aToolStripMenuItem1.Name = "aToolStripMenuItem1";
-            this.aToolStripMenuItem1.Size = new System.Drawing.Size(82, 22);
-            this.aToolStripMenuItem1.Text = "A";
-            // 
-            // aAToolStripMenuItem1
-            // 
-            this.aAToolStripMenuItem1.Name = "aAToolStripMenuItem1";
-            this.aAToolStripMenuItem1.Size = new System.Drawing.Size(90, 22);
-            this.aAToolStripMenuItem1.Text = "AA";
-            // 
-            // bToolStripMenuItem1
-            // 
-            this.bToolStripMenuItem1.Name = "bToolStripMenuItem1";
-            this.bToolStripMenuItem1.Size = new System.Drawing.Size(82, 22);
-            this.bToolStripMenuItem1.Text = "B";
-            // 
-            // toolStripTextBox1
-            // 
-            this.toolStripTextBox1.Name = "toolStripTextBox1";
-            this.toolStripTextBox1.Size = new System.Drawing.Size(100, 23);
-            // 
             // twain32
             // 
-            this.twain32.AppProductName = "Saraff.Twain.NET";
+            this.twain32.AppProductName = "Saraff.Twain.CapSample";
             this.twain32.IsTwain2Enable = true;
             this.twain32.Parent = this;
             this.twain32.ShowUI = false;
-            this.twain32.AcquireError += new System.EventHandler<Saraff.Twain.Twain32.AcquireErrorEventArgs>(this._AcquireError);
-            this.twain32.EndXfer += new System.EventHandler<Saraff.Twain.Twain32.EndXferEventArgs>(this._EndXfer);
             // 
             // pictureBox1
             // 
@@ -208,7 +174,6 @@ namespace Saraff.Twain.CapSample {
             // 
             // saveFileDialog1
             // 
-            this.saveFileDialog1.DefaultExt = "jpg";
             this.saveFileDialog1.Title = "Save image...";
             // 
             // Form1
@@ -219,7 +184,7 @@ namespace Saraff.Twain.CapSample {
             this.Controls.Add(this.pictureBox1);
             this.Controls.Add(this.toolStripPanel1);
             this.Name = "Form1";
-            this.Text = "Form1";
+            this.Text = "Saraff.Twain.CapSample";
             this.toolStripPanel1.ResumeLayout(false);
             this.toolStripPanel1.PerformLayout();
             this.toolStrip1.ResumeLayout(false);
@@ -239,11 +204,7 @@ namespace Saraff.Twain.CapSample {
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator1;
         private System.Windows.Forms.ToolStripComboBox dsToolStripComboBox;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator2;
-        private System.Windows.Forms.ToolStripTextBox toolStripTextBox1;
         private System.Windows.Forms.ToolStripDropDownButton sizeToolStripDropDownButton;
-        private System.Windows.Forms.ToolStripMenuItem aToolStripMenuItem1;
-        private System.Windows.Forms.ToolStripMenuItem aAToolStripMenuItem1;
-        private System.Windows.Forms.ToolStripMenuItem bToolStripMenuItem1;
         private System.Windows.Forms.ToolStripComboBox deviceToolStripComboBox;
         private Saraff.Twain.Twain32 twain32;
         private System.Windows.Forms.PictureBox pictureBox1;
