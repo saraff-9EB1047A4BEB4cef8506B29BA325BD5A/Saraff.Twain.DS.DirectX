@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.26 — 2026-12-07
 
 ### Added
 
@@ -43,6 +43,8 @@
 
 ### Changed
 
+- Bumped the net48/net8 DS, the DirectShow wrapper and all four installers to `1.0.26`
+  so the MSI packages major-upgrade over `1.0.25` and ship the `XferReady` thread fix.
 - `Saraff.Twain.DS.DirectShow` capability probing now falls back to the MJPG media
   subtype when the RGB24 probe fails, matching the capture startup path.
 - `Saraff.Twain.CapSample` was migrated to an SDK-style multi-target project and no

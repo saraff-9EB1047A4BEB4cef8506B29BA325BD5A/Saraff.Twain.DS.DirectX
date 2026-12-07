@@ -9,9 +9,9 @@
     <RootNamespace>Saraff.Twain.DS.DirectX</RootNamespace>
     <Product>Saraff DirectX DS</Product>
     <Company>SARAFF SOFTWARE</Company>
-    <Version>1.0.25.0</Version>
-    <AssemblyVersion>1.0.25.0</AssemblyVersion>
-    <FileVersion>1.0.25.0</FileVersion>
+    <Version>1.0.26.0</Version>
+    <AssemblyVersion>1.0.26.0</AssemblyVersion>
+    <FileVersion>1.0.26.0</FileVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
