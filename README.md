@@ -76,7 +76,7 @@ Prerequisites:
 - Git
 - WiX Toolset is restored automatically via `WixToolset.Sdk` NuGet packages
 
-The samples reference `Saraff.Twain` 1.1.0. Until that version is published, put `Saraff.Twain.1.1.0.nupkg` into the repository-local `.nuget-local` folder, which `NuGet.Config` registers as the `local` package source.
+The samples reference `Saraff.Twain` 1.1.0 from nuget.org; no local package source is required.
 
 Run:
 
