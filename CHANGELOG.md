@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.0.29 — 2026-12-08
+
+### Fixed
+
+- Video preview produced no frames when `CAP_FEEDERENABLED` made the transfer
+  threshold two frames while preview mode queued only one. Preview mode now always
+  targets one frame and stays continuous regardless of `CAP_XFERCOUNT`.
+
+## 1.0.28 — 2026-12-08
+
+### Added
+
+- `TWFY_CAMERAPREVIEW` entries paired with every `TWFY_CAMERA`; both carry the same
+  `DeviceGroupMask`.
+- Snapshot/Video switching through `MSG_CHANGEDIRECTORY`: `TWFY_CAMERA` uses the still
+  pin, `TWFY_CAMERAPREVIEW` uses the video pin.
+- Video preview loop: `CAP_XFERCOUNT=-1`, repeated `XFERREADY`, one frame per transfer;
+  the Source keeps at most one queued preview frame.
+- `Saraff.Twain.FsSample` now has a `Mode` selector (Snapshot/Video) and uses
+  `GetEntries` to pair camera and preview entries.
+
+### Changed
+
+- Bumped the DS and all four installers to `1.0.28`.
+- Bumped `Saraff.Twain.FsSample` to `1.0.1`.
+
+## 1.0.27 — 2026-12-07
+
+### Added
+
+- `DG_CONTROL / DAT_FILESYSTEM` support: every enumerated video device is exposed as a
+  `TWFY_CAMERA` in the Source file system.
+- `CHANGEDIRECTORY`, `GETFIRSTFILE`, `GETNEXTFILE`, `GETINFO` and `GETCLOSE` handlers.
+  Selecting a camera through the file system updates `IVideoDevices.Position`, so the
+  `0x9001` video-device capability and the file system stay in sync.
+- Camera paths are ASCII-safe, unique and limited to `TW_STR255`.
+- `CameraFileSystem` and `VideoDeviceCatalog` are IoC services with per-connection
+  lifetime.
+
+### Changed
+
+- Bumped the DS and all four installers to `1.0.27`.
+
 ## 1.0.26 — 2026-12-07
 
 ### Added

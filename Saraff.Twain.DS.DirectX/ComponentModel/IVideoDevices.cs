@@ -47,6 +47,10 @@ namespace Saraff.Twain.DS.DirectX.ComponentModel {
 
         int Position { get; set; }
 
+        bool UseSnapshot { get; }
+
+        void SetSnapshotMode(bool useSnapshot);
+
         VideoCapabilities SnapshotResolution { get; set; }
 
         VideoCapabilities[] SnapshotCapabilities { get; }

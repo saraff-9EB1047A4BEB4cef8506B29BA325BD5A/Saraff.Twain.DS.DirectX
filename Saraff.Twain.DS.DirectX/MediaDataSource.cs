@@ -13,6 +13,8 @@ using System.Threading;
 using Saraff.Twain.DS.BitmapSource;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
+using Saraff.Twain.DS.DirectX.Core;
+using Saraff.Twain.DS.DirectX.FileSystem;
 
 namespace Saraff.Twain.DS.DirectX {
 
@@ -34,6 +36,7 @@ namespace Saraff.Twain.DS.DirectX {
     [Capability(typeof(Capabilities.FrameBppDataSourceCapability))]
     [Capability(typeof(Capabilities.IsRunningDataSourceCapability))]
     [Capability(typeof(Capabilities.CustomInterfaceGuidDataSourceCapability))]
+    [SupportedDataCodes(TwDAT.FileSystem)]
     public sealed class MediaDataSource:BitmapDataSource {
         private readonly float _resolution=96f;
         private UI.DataSourceForm _form;
@@ -42,6 +45,8 @@ namespace Saraff.Twain.DS.DirectX {
         private bool _xferPending;
         private System.Threading.Timer _autoCaptureTimer;
         private SynchronizationContext _syncContext;
+        private int _diagnosticFrameCount;
+        private int _diagnosticXferCount;
 
         protected override RectangleF CurrentImageLayout {
             get {
@@ -71,7 +76,11 @@ namespace Saraff.Twain.DS.DirectX {
         protected override void OnEnableDS(bool showUI, bool modalUI, IntPtr hwnd) {
             try {
                 this._syncContext=SynchronizationContext.Current;
+                base.OnEnableDS(showUI, modalUI, hwnd);
                 this.VideoDevices.SnapshotFrame+=this._FrameHandler;
+                this.Log?.Write(
+                    $"Enable; showUI={showUI}; video={!(this.VideoDevices.UseSnapshot)}; devices={this.VideoDevices.GetHashCode():X}; provide={this.VideoDevices.Current?.ProvideSnapshots}",
+                    Extensions.LogLevel.Info);
 
                 if(showUI) {
                     this._form=this.Factory.CreateInstance<UI.DataSourceForm>();
@@ -86,8 +95,6 @@ namespace Saraff.Twain.DS.DirectX {
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
-
-            base.OnEnableDS(showUI, modalUI, hwnd);
         }
 
         protected override void OnDisableDS(IntPtr hwnd) {
@@ -113,11 +120,30 @@ namespace Saraff.Twain.DS.DirectX {
                 this._autoCaptureTimer=null;
                 this.ResetTransferState();
                 this.AcquiredImages?.ClearAll();
+                this.FileSystem?.Reset();
             } catch(Exception ex) {
                 this.Log?.Write(ex);
             }
 
             base.OnDisableDS(hwnd);
+        }
+
+        protected override TwRC OnProcessRequest(TwDG dg, TwDAT dat, TwMSG msg, IntPtr data) {
+            if(dg==TwDG.Control && dat==TwDAT.FileSystem) {
+                try {
+                    var _fileSystem=Marshal.PtrToStructure<TwFileSystem>(data);
+                    var _rc=this.FileSystem.Process(msg, _fileSystem, this.State);
+                    Marshal.StructureToPtr(_fileSystem, data, false);
+                    return _rc;
+                } catch(DataSourceException) {
+                    throw;
+                } catch(Exception ex) {
+                    this.Log?.Write(ex);
+                    throw new DataSourceException(TwRC.Failure, TwCC.OperationError);
+                }
+            }
+
+            return base.OnProcessRequest(dg, dat, msg, data);
         }
 
         protected override void OnXferReady() {
@@ -133,11 +159,17 @@ namespace Saraff.Twain.DS.DirectX {
                 }
 
                 this._xferPending=true;
-                // A negative XferCount means continuous transfer: keep producing
-                // frames while the client is consuming them.
-                this._capturePaused=_xferCount>=0;
+                // A negative XferCount means continuous transfer. Preview mode is
+                // always continuous and queues at most one frame.
+                var _preview=!(this.VideoDevices?.UseSnapshot ?? true);
+                if(this._diagnosticXferCount++<5) {
+                    this.Log?.Write(
+                        $"XferReady; video={_preview}; xferCount={_xferCount}; available={_available}; paused={this._capturePaused}",
+                        Extensions.LogLevel.Info);
+                }
+                this._capturePaused=_xferCount>=0 && !_preview;
 
-                if(_xferCount<0) {
+                if(_xferCount<0 || _preview) {
                     this.XferEnvironment.PendingXfersIndeterminate=false;
                     this.XferEnvironment.PendingXfers=(ushort)Math.Min(Math.Max(_available,1), ushort.MaxValue);
                 } else {
@@ -187,6 +219,10 @@ namespace Saraff.Twain.DS.DirectX {
         }
 
         private void _ScheduleAutoCapture() {
+            if(!(this.VideoDevices?.UseSnapshot ?? true)) {
+                return;
+            }
+
             var _dev=this.VideoDevices?.Current;
             if(_dev==null) {
                 return;
@@ -216,6 +252,18 @@ namespace Saraff.Twain.DS.DirectX {
 
         private void _FrameHandler(object sender, Saraff.Twain.DS.DirectShow.VideoFrameEventArgs e) {
             if(this._capturePaused) {
+                return;
+            }
+
+            var _preview=!(this.VideoDevices?.UseSnapshot ?? true);
+            var _available=this.AcquiredImages?.AvailableCount ?? 0;
+            var _accept=PreviewFramePolicy.AcceptPreviewFrame(_preview, this._xferPending, _available);
+            if(this._diagnosticFrameCount++<5) {
+                this.Log?.Write(
+                    $"FrameHandler; video={_preview}; paused={this._capturePaused}; pending={this._xferPending}; available={_available}; accept={_accept}",
+                    Extensions.LogLevel.Info);
+            }
+            if(!_accept) {
                 return;
             }
 
@@ -285,13 +333,21 @@ namespace Saraff.Twain.DS.DirectX {
 
         private int Expr {
             get {
+                var _preview=!(this.VideoDevices?.UseSnapshot ?? true);
+                if(_preview) {
+                    return PreviewFramePolicy.GetTarget(-1, false, true);
+                }
+
                 var _xferCount=this.GetXferCount();
                 if(_xferCount<0) {
                     try {
-                        return Convert.ToBoolean(this[TwCap.FeederEnabled].Value) ? 2 : 1;
+                        return PreviewFramePolicy.GetTarget(
+                            _xferCount,
+                            Convert.ToBoolean(this[TwCap.FeederEnabled].Value),
+                            false);
                     } catch(Exception ex) {
                         this.Log?.Write(ex);
-                        return 1;
+                        return PreviewFramePolicy.GetTarget(_xferCount, false, false);
                     }
                 }
                 return _xferCount;
@@ -323,5 +379,8 @@ namespace Saraff.Twain.DS.DirectX {
 
         [IoC.ServiceRequired]
         public IPersistent PersistentService { get; set; }
+
+        [IoC.ServiceRequired]
+        public ICameraFileSystem FileSystem { get; set; }
     }
 }

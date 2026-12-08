@@ -4,7 +4,7 @@ Saraff DirectX DS is a TWAIN Data Source ([TWAIN Certified Driver](https://resou
 
 ![license: GPL 3.0 or later](https://img.shields.io/badge/license-GPL%203.0%20or%20later-blue?style=flat&logo=git)
 
-Latest release: [1.0.26](https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.DS.DirectX/releases/tag/1.0.26)
+Latest release: [1.0.27](https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.DS.DirectX/releases/tag/1.0.27)
 
 ## Runtime variants
 
@@ -31,6 +31,20 @@ A TWAIN DS runs inside the TWAIN client process. Choose the variant that matches
 
 Only one runtime variant can be registered per architecture. The MSI packages detect a marker for another variant and block the installation until it is removed.
 
+## TWAIN file system and camera enumeration
+
+The Source supports `DG_CONTROL / DAT_FILESYSTEM` and exposes one `TWFY_CAMERA` per
+enumerated video device plus one paired `TWFY_CAMERAPREVIEW`. A TWAIN client can browse the
+file-system root, select a device with `MSG_CHANGEDIRECTORY`, and query it with
+`MSG_GETINFO`. `TWFY_CAMERA` uses the still pin; `TWFY_CAMERAPREVIEW` uses the video pin.
+The preview device is intended for the programmatic preview loop: the client sets
+`CAP_XFERCOUNT=-1`, enables the Source, and receives repeated `XFERREADY` events with one
+video frame per transfer. Selecting a camera updates the same `IVideoDevices.Position`
+used by the `0x9001` video-device capability, so both APIs stay in sync. Camera paths are
+ASCII-safe, unique and fit `TW_STR255`. The Snapshot/Video selection is session-scoped:
+every new `OPENDS` starts in Snapshot mode, while disable/enable keeps the current mode.
+The Source does not store images.
+
 ## Dependencies
 
 Managed packages (latest, restored by NuGet):
@@ -53,6 +67,8 @@ Prerequisites:
 - .NET 8 SDK (see `global.json`)
 - Git
 - WiX Toolset is restored automatically via `WixToolset.Sdk` NuGet packages
+
+The samples reference `Saraff.Twain` 1.1.0. Until that version is published, put `Saraff.Twain.1.1.0.nupkg` into the repository-local `.nuget-local` folder, which `NuGet.Config` registers as the `local` package source.
 
 Run:
 
@@ -95,11 +111,12 @@ Upgrade from the pre-refactoring 1.0.4 net48 installer is supported through the 
 - `Saraff.Twain.DS.DirectX` вЂ” managed DS sources (net48 project and net8 SDK-style project).
 - `Saraff.Twain.DS.DirectShow` вЂ” multi-target DirectShow wrapper (device enumeration, capture, still pin and trigger) built on `DirectShowLib.Standard`.
 - `Saraff.Twain.CapSample` - net48/net8 WinForms sample for the custom capabilities `0x9001-0x9005`; builds for x86 and x64, see its own `README.md`.
+- `Saraff.Twain.FsSample` - net48/net8 WinForms sample for `DG_CONTROL / DAT_FILESYSTEM`; uses `Saraff.Twain` 1.1.0, lists `TWFY_CAMERA`/`TWFY_CAMERAPREVIEW`, switches Snapshot/Video mode, builds for x86 and x64, and is not included in `artifacts`.
 - `Saraff.Twain.DS_x86`, `Saraff.Twain.DS_x64` вЂ” net48 C++/CLI entry points.
 - `Saraff.Twain.DSX_x86`, `Saraff.Twain.DSX_x64` вЂ” net8 C++/CLI managed assemblies.
 - `Saraff.Twain.DSXShim_x86`, `Saraff.Twain.DSXShim_x64` вЂ” native net8 `.ds` shims.
 - `installer` вЂ” WiX v5 MSI projects.
-- `tests` вЂ” unit tests for the frame store and for the capability sample.
+- `tests` вЂ” unit tests for the frame store, for the capability sample and for the file-system sample.
 - `artifacts` вЂ” generated build output (ignored by git).
 
 ## License

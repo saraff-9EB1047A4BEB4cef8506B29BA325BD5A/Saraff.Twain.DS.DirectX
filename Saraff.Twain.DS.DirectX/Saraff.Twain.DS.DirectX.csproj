@@ -77,11 +77,20 @@
     <Compile Include="Core\_PersistentService.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="Core\PreviewFramePolicy.cs" />
     <Compile Include="Core\_VideoDevices.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="ComponentModel\IVideoDevices.cs" />
     <Compile Include="EnumerableExtensions.cs" />
+    <Compile Include="FileSystem\CameraDescriptor.cs" />
+    <Compile Include="FileSystem\CameraFileSystem.cs" />
+    <Compile Include="FileSystem\CameraPathBuilder.cs" />
+    <Compile Include="FileSystem\ICameraCatalog.cs" />
+    <Compile Include="FileSystem\ICameraFileSystem.cs" />
+    <Compile Include="FileSystem\TwFileSystem.cs" />
+    <Compile Include="FileSystem\TwFileType.cs" />
+    <Compile Include="FileSystem\VideoDeviceCatalog.cs" />
     <Compile Include="MediaDataSource.cs">
       <SubType>Component</SubType>
     </Compile>

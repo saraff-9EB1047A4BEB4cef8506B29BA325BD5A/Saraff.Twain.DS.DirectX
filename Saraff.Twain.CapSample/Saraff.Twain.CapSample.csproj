@@ -26,8 +26,12 @@
     <FileVersion>1.0.0.0</FileVersion>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="Saraff.Twain" Version="1.0.35" />
+    <PackageReference Include="Saraff.Twain" Version="1.1.0" />
   </ItemGroup>
 
   <ItemGroup>

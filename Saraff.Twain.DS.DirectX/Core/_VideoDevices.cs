@@ -1,4 +1,4 @@
-/*  This file is part of the Saraff DirectX DS.
+﻿/*  This file is part of the Saraff DirectX DS.
  *
  *  The Saraff DirectX DS is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -13,21 +13,21 @@
  *  You should have received a copy of the GNU General Public License
  *  along with the Saraff DirectX DS.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Этот файл — часть Saraff DirectX DS.
+ * Р­С‚РѕС‚ С„Р°Р№Р» вЂ” С‡Р°СЃС‚СЊ Saraff DirectX DS.
  *
- * Saraff DirectX DS - свободная программа: вы можете перераспространять ее и/или
- * изменять ее на условиях Стандартной общественной лицензии GNU в том виде,
- * в каком она была опубликована Фондом свободного программного обеспечения;
- * либо версии 3 лицензии, либо (по вашему выбору) любой более поздней
- * версии.
+ * Saraff DirectX DS - СЃРІРѕР±РѕРґРЅР°СЏ РїСЂРѕРіСЂР°РјРјР°: РІС‹ РјРѕР¶РµС‚Рµ РїРµСЂРµСЂР°СЃРїСЂРѕСЃС‚СЂР°РЅСЏС‚СЊ РµРµ Рё/РёР»Рё
+ * РёР·РјРµРЅСЏС‚СЊ РµРµ РЅР° СѓСЃР»РѕРІРёСЏС… РЎС‚Р°РЅРґР°СЂС‚РЅРѕР№ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕР№ Р»РёС†РµРЅР·РёРё GNU РІ С‚РѕРј РІРёРґРµ,
+ * РІ РєР°РєРѕРј РѕРЅР° Р±С‹Р»Р° РѕРїСѓР±Р»РёРєРѕРІР°РЅР° Р¤РѕРЅРґРѕРј СЃРІРѕР±РѕРґРЅРѕРіРѕ РїСЂРѕРіСЂР°РјРјРЅРѕРіРѕ РѕР±РµСЃРїРµС‡РµРЅРёСЏ;
+ * Р»РёР±Рѕ РІРµСЂСЃРёРё 3 Р»РёС†РµРЅР·РёРё, Р»РёР±Рѕ (РїРѕ РІР°С€РµРјСѓ РІС‹Р±РѕСЂСѓ) Р»СЋР±РѕР№ Р±РѕР»РµРµ РїРѕР·РґРЅРµР№
+ * РІРµСЂСЃРёРё.
  *
- * Saraff DirectX DS распространяется в надежде, что она будет полезной,
- * но БЕЗО ВСЯКИХ ГАРАНТИЙ; даже без неявной гарантии ТОВАРНОГО ВИДА
- * или ПРИГОДНОСТИ ДЛЯ ОПРЕДЕЛЕННЫХ ЦЕЛЕЙ. Подробнее см. в Стандартной
- * общественной лицензии GNU.
+ * Saraff DirectX DS СЂР°СЃРїСЂРѕСЃС‚СЂР°РЅСЏРµС‚СЃСЏ РІ РЅР°РґРµР¶РґРµ, С‡С‚Рѕ РѕРЅР° Р±СѓРґРµС‚ РїРѕР»РµР·РЅРѕР№,
+ * РЅРѕ Р‘Р•Р—Рћ Р’РЎРЇРљРРҐ Р“РђР РђРќРўРР™; РґР°Р¶Рµ Р±РµР· РЅРµСЏРІРЅРѕР№ РіР°СЂР°РЅС‚РёРё РўРћР’РђР РќРћР“Рћ Р’РР”Рђ
+ * РёР»Рё РџР РР“РћР”РќРћРЎРўР Р”Р›РЇ РћРџР Р•Р”Р•Р›Р•РќРќР«РҐ Р¦Р•Р›Р•Р™. РџРѕРґСЂРѕР±РЅРµРµ СЃРј. РІ РЎС‚Р°РЅРґР°СЂС‚РЅРѕР№
+ * РѕР±С‰РµСЃС‚РІРµРЅРЅРѕР№ Р»РёС†РµРЅР·РёРё GNU.
  *
- * Вы должны были получить копию Стандартной общественной лицензии GNU
- * вместе с этой программой. Если это не так, см. <https://www.gnu.org/licenses/>.
+ * Р’С‹ РґРѕР»Р¶РЅС‹ Р±С‹Р»Рё РїРѕР»СѓС‡РёС‚СЊ РєРѕРїРёСЋ РЎС‚Р°РЅРґР°СЂС‚РЅРѕР№ РѕР±С‰РµСЃС‚РІРµРЅРЅРѕР№ Р»РёС†РµРЅР·РёРё GNU
+ * РІРјРµСЃС‚Рµ СЃ СЌС‚РѕР№ РїСЂРѕРіСЂР°РјРјРѕР№. Р•СЃР»Рё СЌС‚Рѕ РЅРµ С‚Р°Рє, СЃРј. <https://www.gnu.org/licenses/>.
  */
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,8 @@ namespace Saraff.Twain.DS.DirectX.Core {
         private List<VideoDevice> _devices = null;
         private int _current = -1;
         private bool _newFrameRequired = false;
+        private bool? _useSnapshotOverride;
+        private int _diagnosticFrameCount;
 
         #region IVideoDevices
 
@@ -67,7 +69,7 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 if(_val==null) {
                     throw new ArgumentOutOfRangeException(nameof(value));
                 }
-                _val.ProvideSnapshots=this.PersistentServise?.UseSnapshot ?? false;
+                _val.ProvideSnapshots=this._useSnapshotOverride ?? (this.PersistentServise?.UseSnapshot ?? false);
                 _val.SnapshotFrame+=this._SnapshotFrameHandler;
                 _val.NewFrame+=this._NewFrameHandler;
                 _val.VideoSourceError+=this._VideoSourceErrorHandler;
@@ -95,6 +97,19 @@ namespace Saraff.Twain.DS.DirectX.Core {
                 }
             }
             return this._devices;
+        }
+
+        public bool UseSnapshot => this._useSnapshotOverride ?? (this.Current?.ProvideSnapshots ?? true);
+
+        public void SetSnapshotMode(bool useSnapshot) {
+            this._useSnapshotOverride=useSnapshot;
+            var _device=this.Current;
+            if(_device!=null) {
+                _device.ProvideSnapshots=useSnapshot;
+            }
+            this.Log?.Write(
+                $"SetSnapshotMode({useSnapshot}); devices={this.GetHashCode():X}; provide={_device?.ProvideSnapshots}",
+                Extensions.LogLevel.Info);
         }
 
         public void SimulateTrigger() {
@@ -177,7 +192,12 @@ namespace Saraff.Twain.DS.DirectX.Core {
         }
 
         private void _NewFrameHandler(object sender, VideoFrameEventArgs e) {
-            if(this._newFrameRequired) {
+            if(this._diagnosticFrameCount++<5) {
+                this.Log?.Write(
+                    $"NewFrame; devices={this.GetHashCode():X}; provide={this.Current?.ProvideSnapshots}; forward={PreviewFramePolicy.ForwardToSnapshot(this._newFrameRequired, this.Current?.ProvideSnapshots ?? true)}",
+                    Extensions.LogLevel.Info);
+            }
+            if(PreviewFramePolicy.ForwardToSnapshot(this._newFrameRequired, this.Current?.ProvideSnapshots ?? true)) {
                 try {
                     this.SnapshotFrame?.Invoke(this, e);
                 } catch(Exception ex) {
@@ -206,3 +226,4 @@ namespace Saraff.Twain.DS.DirectX.Core {
         }
     }
 }
+

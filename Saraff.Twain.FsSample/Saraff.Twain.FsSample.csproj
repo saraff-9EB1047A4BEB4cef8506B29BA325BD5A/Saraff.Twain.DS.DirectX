@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Saraff.Twain.FsSample</RootNamespace>
+    <AssemblyName>Saraff.Twain.FsSample</AssemblyName>
+    <Platforms>AnyCPU;x86;x64</Platforms>
+    <RuntimeIdentifiers Condition="'$(TargetFramework)' == 'net48'">win7-x86;win7-x64</RuntimeIdentifiers>
+    <PlatformTarget Condition="'$(Platform)' == 'AnyCPU'">AnyCPU</PlatformTarget>
+    <PlatformTarget Condition="'$(Platform)' == 'x86'">x86</PlatformTarget>
+    <PlatformTarget Condition="'$(Platform)' == 'x64'">x64</PlatformTarget>
+    <Prefer32Bit Condition="'$(TargetFramework)' == 'net48' and '$(Platform)' == 'AnyCPU'">true</Prefer32Bit>
+    <Prefer32Bit Condition="'$(TargetFramework)' == 'net48' and '$(Platform)' != 'AnyCPU'">false</Prefer32Bit>
+    <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Product>Saraff DirectX DS File System Sample</Product>
+    <Company>SARAFF SOFTWARE</Company>
+    <Copyright>Copyright © SARAFF 2019-2026</Copyright>
+    <Version>1.0.1.0</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Saraff.Twain" Version="1.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="COPYING.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="COPYING.LESSER.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="bin\**;obj\**" />
+    <EmbeddedResource Remove="bin\**;obj\**" />
+    <None Remove="bin\**;obj\**" />
+  </ItemGroup>
+
+</Project>

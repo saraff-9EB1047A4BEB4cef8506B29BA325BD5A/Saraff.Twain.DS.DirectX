@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using Saraff.Twain.DS;
 using Saraff.Twain.DS.DirectX;
 using Saraff.Twain.DS.DirectX.ComponentModel;
+using Saraff.Twain.DS.DirectX.FileSystem;
 using Extensions = Saraff.Twain.DS.Extensions;
 using IoC = Saraff.Twain.DS.IoC;
 
@@ -17,3 +18,5 @@ using IoC = Saraff.Twain.DS.IoC;
 [assembly: IoC.BindService(typeof(IVideoDevices), typeof(Saraff.Twain.DS.DirectX.Core._VideoDevices))]
 [assembly: IoC.BindService(typeof(IAcquiredImages), typeof(Saraff.Twain.DS.DirectX.Core._AcquiredImages))]
 [assembly: IoC.BindService(typeof(IPersistent), typeof(Saraff.Twain.DS.DirectX.Core._PersistentService))]
+[assembly: IoC.BindService(typeof(ICameraCatalog), typeof(VideoDeviceCatalog))]
+[assembly: IoC.BindService(typeof(ICameraFileSystem), typeof(CameraFileSystem))]

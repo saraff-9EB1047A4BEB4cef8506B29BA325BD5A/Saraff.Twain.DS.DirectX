@@ -32,6 +32,7 @@ installer/**/obj/
 *.nupkg
 
 # NuGet
+.nuget-local/
 *.nupkg
 *.snupkg
 

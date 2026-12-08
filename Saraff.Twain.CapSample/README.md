@@ -44,6 +44,10 @@ net48 DS. See the compatibility table in the repository root `README.md`.
 - The matching Saraff DirectX DS variant installed for the selected architecture.
 - A USB camera supported by the DS.
 
+The sample references `Saraff.Twain` `1.1.0`. If that version is not published yet, put
+`Saraff.Twain.1.1.0.nupkg` into the `.nuget-local` directory at the repository root; it is
+registered as the `local` package source in `NuGet.Config`.
+
 ## Build
 
 From the repository root:

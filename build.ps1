@@ -42,13 +42,15 @@ function Get-PEMachine {
 }
 
 $machineByPlatform = @{ 'x86' = 0x14c; 'x64' = 0x8664 }
-foreach($platform in @('x86','x64')) {
-    foreach($tfm in @('net48','net8.0-windows')) {
-        $exe = Join-Path $root "Saraff.Twain.CapSample\bin\$platform\$Configuration\$tfm\Saraff.Twain.CapSample.exe"
-        if(-not (Test-Path -LiteralPath $exe)) { throw "CapSample executable not found: $exe" }
-        $machine = Get-PEMachine -Path $exe
-        if($machine -ne $machineByPlatform[$platform]) {
-            throw ("CapSample architecture mismatch: {0} is 0x{1:x4}, expected 0x{2:x4}" -f $exe, $machine, $machineByPlatform[$platform])
+foreach($sample in @('Saraff.Twain.CapSample','Saraff.Twain.FsSample')) {
+    foreach($platform in @('x86','x64')) {
+        foreach($tfm in @('net48','net8.0-windows')) {
+            $exe = Join-Path $root "$sample\bin\$platform\$Configuration\$tfm\$sample.exe"
+            if(-not (Test-Path -LiteralPath $exe)) { throw "$sample executable not found: $exe" }
+            $machine = Get-PEMachine -Path $exe
+            if($machine -ne $machineByPlatform[$platform]) {
+                throw ("$sample architecture mismatch: {0} is 0x{1:x4}, expected 0x{2:x4}" -f $exe, $machine, $machineByPlatform[$platform])
+            }
         }
     }
 }
@@ -59,6 +61,9 @@ if($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 
 dotnet test (Join-Path $root 'tests\Saraff.Twain.CapSample.Tests\Saraff.Twain.CapSample.Tests.csproj') -c $Configuration -v:minimal
 if($LASTEXITCODE -ne 0) { throw 'CapSample tests failed.' }
+
+dotnet test (Join-Path $root 'tests\Saraff.Twain.FsSample.Tests\Saraff.Twain.FsSample.Tests.csproj') -c $Configuration -v:minimal
+if($LASTEXITCODE -ne 0) { throw 'FsSample tests failed.' }
 
 $artifacts = Join-Path $root 'artifacts'
 if(Test-Path $artifacts) {
