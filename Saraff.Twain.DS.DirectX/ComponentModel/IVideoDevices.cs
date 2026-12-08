@@ -59,6 +59,12 @@ namespace Saraff.Twain.DS.DirectX.ComponentModel {
 
         VideoCapabilities[] VideoCapabilities { get; }
 
+        VideoCapabilities[] ActiveCapabilities { get; }
+
+        VideoCapabilities ActiveResolution { get; set; }
+
+        void RestoreActiveResolution();
+
         event EventHandler<VideoFrameEventArgs> NewFrame;
 
         event EventHandler<VideoFrameEventArgs> SnapshotFrame;

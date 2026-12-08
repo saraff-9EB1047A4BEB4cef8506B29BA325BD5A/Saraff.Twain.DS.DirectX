@@ -48,38 +48,22 @@ namespace Saraff.Twain.FsSample.Core {
             this._devices = Array.Empty<CameraDevice>();
             this._previews.Clear();
             this.Current = null;
+            this.SupportsFileSystem = false;
 
-            var _directoryChanged = false;
-            if(!this._fileSystem.IsSupported) {
-                try {
-                    this._fileSystem.ChangeDirectory("/");
-                    _directoryChanged = true;
-                    this.SupportsFileSystem = true;
-                } catch(CameraFileSystemException _ex) when(_ex.ConditionCode == TwCC.BadProtocol) {
-                    this.SupportsFileSystem = false;
-                    return;
-                }
-            } else {
-                this.SupportsFileSystem = true;
-            }
-
-            if(!_directoryChanged) {
-                try {
-                    this._fileSystem.ChangeDirectory("/");
-                } catch(CameraFileSystemException _ex) when(_ex.ConditionCode == TwCC.BadProtocol) {
-                    this.SupportsFileSystem = false;
-                    return;
-                }
+            try {
+                // A source without DAT_FILESYSTEM commonly returns BadProtocol or
+                // OperationError here. Treat any file-system failure as "unavailable"
+                // so switching to such a source clears the previous camera/mode lists
+                // instead of leaving them on screen.
+                this._fileSystem.ChangeDirectory("/");
+            } catch(CameraFileSystemException) {
+                return;
             }
 
             IReadOnlyList<CameraItem> _entries;
             try {
                 _entries = this._fileSystem.GetEntries();
-            } catch(CameraFileSystemException _ex) when(_ex.ConditionCode == TwCC.BadProtocol) {
-                this.SupportsFileSystem = false;
-                this._cameras = Array.Empty<CameraItem>();
-                this._devices = Array.Empty<CameraDevice>();
-                this._previews.Clear();
+            } catch(CameraFileSystemException) {
                 return;
             }
 

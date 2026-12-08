@@ -45,6 +45,14 @@ ASCII-safe, unique and fit `TW_STR255`. The Snapshot/Video selection is session-
 every new `OPENDS` starts in Snapshot mode, while disable/enable keeps the current mode.
 The Source does not store images.
 
+Frame size for the active mode is controlled by the vendor capabilities `0x9002`
+(`FrameWidth`), `0x9003` (`FrameHeight`) and `0x9004` (`FrameBpp`). They enumerate and apply
+the formats of the current device: after `MSG_CHANGEDIRECTORY` to a `TWFY_CAMERA` they
+address still-pin sizes, and after `MSG_CHANGEDIRECTORY` to a `TWFY_CAMERAPREVIEW` they
+address video-pin sizes. Snapshot and video choices are kept separately and restored on the
+next `OPENDS`. When a device has no still pin, the Snapshot-mode capabilities fall back to
+the video formats.
+
 ## Dependencies
 
 Managed packages (latest, restored by NuGet):

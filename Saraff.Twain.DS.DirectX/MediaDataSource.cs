@@ -8,6 +8,7 @@
 using System;
 using System.Drawing;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Saraff.Twain.DS.BitmapSource;
@@ -65,9 +66,7 @@ namespace Saraff.Twain.DS.DirectX {
 
         protected override RectangleF DefaultImageLayout {
             get {
-                var _device=this.VideoDevices?.Current;
-                var _capabilities=_device?.SnapshotCapabilities;
-                var _size=(this.VideoDevices?.SnapshotResolution ?? (_capabilities!=null && _capabilities.Length>0 ? _capabilities[0] : null))?.FrameSize
+                var _size=(this.VideoDevices?.ActiveResolution ?? this.VideoDevices?.ActiveCapabilities?.FirstOrDefault())?.FrameSize
                     ?? new Size(640, 480);
                 return new RectangleF(PointF.Empty, new SizeF(_size.Width/this._resolution, _size.Height/this._resolution));
             }
@@ -78,6 +77,7 @@ namespace Saraff.Twain.DS.DirectX {
                 this._syncContext=SynchronizationContext.Current;
                 base.OnEnableDS(showUI, modalUI, hwnd);
                 this.VideoDevices.SnapshotFrame+=this._FrameHandler;
+                this.VideoDevices.RestoreActiveResolution();
                 this.Log?.Write(
                     $"Enable; showUI={showUI}; video={!(this.VideoDevices.UseSnapshot)}; devices={this.VideoDevices.GetHashCode():X}; provide={this.VideoDevices.Current?.ProvideSnapshots}",
                     Extensions.LogLevel.Info);

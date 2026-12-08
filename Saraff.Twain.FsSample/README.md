@@ -14,9 +14,14 @@ The `Camera` combo box lists physical cameras (`TWFY_CAMERA`). The `Mode` combo 
 selects `Snapshot` (still pin) or `Video` (`TWFY_CAMERAPREVIEW`, video pin). In Video mode
 the sample sets `CAP_XFERCOUNT=-1`, `ShowUI=false` and `DisableAfterAcquire=false`, so
 the Source sends repeated `XFERREADY` events with one frame each until `Cancel` is
-clicked. The sample does not use the DirectX DS custom capabilities `0x9001..0x9005`; it
-can acquire from any TWAIN data source that supports `DAT_FILESYSTEM`, and it keeps the
-`Acquire` button available even when the data source does not.
+clicked.
+
+When the selected data source is the DirectX DS, the sample also shows a `Frame` combo box.
+It uses the mode-scoped vendor capabilities `0x9002` (`FrameWidth`), `0x9003`
+(`FrameHeight`) and `0x9004` (`FrameBpp`) to enumerate the sizes of the current mode and to
+apply the chosen size before acquisition. The frame-size selector is hidden for other data
+sources; the `Camera`/`Mode` selection itself still uses only `DAT_FILESYSTEM`, so the
+sample can acquire from any TWAIN data source that supports it.
 
 The sample is a development/QA tool and is not included in the MSI packages or in
 `artifacts`.
@@ -85,30 +90,36 @@ dotnet test .\tests\Saraff.Twain.FsSample.Tests\Saraff.Twain.FsSample.Tests.cspr
    `MSG_CHANGEDIRECTORY` for it.
 4. Use the `Mode` combo box to switch between `Snapshot` and `Video`. `Video` is
    available only when the camera has a paired `TWFY_CAMERAPREVIEW` path.
-5. Click `Refresh` to re-read the file system root and rebuild the camera list.
-6. Click `Acquire`. In `Snapshot` mode press the camera shutter button; in `Video` mode
+5. For the DirectX DS, use the `Frame` combo box to pick the frame size of the current
+   mode (`0x9002..0x9004`). The list is rebuilt when the camera or mode changes; the
+   snapshot and video choices are kept independently by the DS.
+6. Click `Refresh` to re-read the file system root and rebuild the camera list.
+7. Click `Acquire`. In `Snapshot` mode press the camera shutter button; in `Video` mode
    frames arrive continuously until `Cancel`. While waiting, the Acquire button turns
-   into `Cancel` and the DS/camera/mode controls are disabled. `Cancel` closes and
+   into `Cancel` and the DS/camera/mode/frame controls are disabled. `Cancel` closes and
    reopens the DSM and the selected data source, then refreshes the camera list.
-6. Click `Save` and choose JPEG, PNG, BMP or TIFF. The sample saves to the exact path
+8. Click `Save` and choose JPEG, PNG, BMP or TIFF. The sample saves to the exact path
    confirmed by the dialog; an unsupported extension is rejected instead of silently
    changing the format.
 
 Snapshot/Video selection is session-scoped: closing and reopening the data source
 returns to Snapshot mode, while disable/enable inside the same session keeps the current
-mode. The status bar shows the selected DS, the current camera path, the capture mode, the
-camera `DeviceGroupMask`, its `NumberOfFiles` and the last diagnostic message. The window
-title shows the target framework and process bitness. If `DAT_FILESYSTEM` is unavailable,
-the `Camera`, `Mode` and `Refresh` controls are hidden, a status message is shown, and
-`Acquire` remains available. The watchdog cancels a Snapshot acquisition that produces no
-image within 30 seconds; Video mode is stopped only by `Cancel`.
+mode. Frame-size choices are mode-scoped and persisted by the DS. The status bar shows the
+selected DS, the current camera path, the capture mode, the camera `DeviceGroupMask`, its
+`NumberOfFiles` and the last diagnostic message. The window title shows the target
+framework and process bitness. If `DAT_FILESYSTEM` is unavailable, the `Camera`, `Mode`,
+`Frame` and `Refresh` controls are hidden, a status message is shown, and `Acquire`
+remains available. The watchdog cancels a Snapshot acquisition that produces no image
+within 30 seconds; Video mode is stopped only by `Cancel`.
 
 Diagnostics are also appended to `%TEMP%\Saraff.Twain.FsSample.log`.
 
 ## Difference from Saraff.Twain.CapSample
 
-- `Saraff.Twain.CapSample` requires the DirectX DS `CAP_CUSTOMINTERFACEGUID` and the
-  custom capabilities `0x9001..0x9005` to select a video device and a frame size.
-- `Saraff.Twain.FsSample` uses only the standard TWAIN `DAT_FILESYSTEM` API exposed by
-  `Saraff.Twain` `1.1.0`: `IsSupported`, `ChangeDirectory`, `GetEntries`, `GetCameras`
-  and `GetInfo`. It has no custom capabilities and no frame-size selector.
+- `Saraff.Twain.CapSample` uses the DirectX DS custom capabilities `0x9001..0x9005` to
+  select a video device, a frame size and the running state.
+- `Saraff.Twain.FsSample` selects the camera and Snapshot/Video mode through the standard
+  `DAT_FILESYSTEM` API exposed by `Saraff.Twain` `1.1.0` (`IsSupported`,
+  `ChangeDirectory`, `GetEntries`, `GetCameras`, `GetInfo`). It additionally uses the
+  DirectX DS `0x9002..0x9004` capabilities only for the `Frame` selector, after detecting
+  the DS through `CAP_CUSTOMINTERFACEGUID`.

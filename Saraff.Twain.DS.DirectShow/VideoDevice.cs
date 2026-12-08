@@ -626,8 +626,9 @@ namespace Saraff.Twain.DS.DirectShow {
                     if(_hr>=0 && _configObject!=null) {
                         var _config=(IAMStreamConfig)_configObject;
                         this.VideoCaps=Saraff.Twain.DS.DirectShow.VideoCapabilities.FromStreamConfig(_config);
-                        if(this._owner.VideoResolution!=null) {
-                            SetResolution(_config, this._owner.VideoResolution);
+                        var _resolution=this._owner.VideoResolution ?? (this.VideoCaps.Length>0 ? this.VideoCaps[0] : null);
+                        if(_resolution!=null) {
+                            SetResolution(_config, _resolution, this._videoSubType);
                         }
                     }
                 } catch {
@@ -648,8 +649,13 @@ namespace Saraff.Twain.DS.DirectShow {
                     if(_hr>=0 && _configObject!=null) {
                         var _config=(IAMStreamConfig)_configObject;
                         this.SnapshotCaps=Saraff.Twain.DS.DirectShow.VideoCapabilities.FromStreamConfig(_config);
-                        if(this._owner.SnapshotResolution!=null) {
-                            SetResolution(_config, this._owner.SnapshotResolution);
+                        // Do not touch the still-pin format in video mode: it can
+                        // reconfigure the shared capture format of the camera.
+                        if(this._owner.ProvideSnapshots) {
+                            var _resolution=this._owner.SnapshotResolution ?? (this.SnapshotCaps.Length>0 ? this.SnapshotCaps[0] : null);
+                            if(_resolution!=null) {
+                                SetResolution(_config, _resolution, this._snapshotSubType);
+                            }
                         }
                     }
                 } catch {
@@ -917,7 +923,7 @@ namespace Saraff.Twain.DS.DirectShow {
                 }
             }
 
-            private static void SetResolution(IAMStreamConfig streamConfig, VideoCapabilities resolution) {
+            private static void SetResolution(IAMStreamConfig streamConfig, VideoCapabilities resolution, Guid preferredSubType) {
                 if(streamConfig==null || resolution==null) {
                     return;
                 }
@@ -930,8 +936,10 @@ namespace Saraff.Twain.DS.DirectShow {
                     return;
                 }
 
+                var _hasPreferredSubType=preferredSubType!=Guid.Empty;
                 var _capsPtr=Marshal.AllocCoTaskMem(_bufferSize);
                 try {
+                    var _fallbackIndex=-1;
                     for(var _index=0; _index<_count; _index++) {
                         AMMediaType _mediaType=null;
                         try {
@@ -942,13 +950,34 @@ namespace Saraff.Twain.DS.DirectShow {
                             var _caps=Marshal.PtrToStructure(_capsPtr, typeof(VideoStreamConfigCaps)) as VideoStreamConfigCaps;
                             if(Saraff.Twain.DS.DirectShow.VideoCapabilities.TryParse(_mediaType, _caps, out var _frameSize, out var _bitCount, out _, out _) &&
                                _frameSize==resolution.FrameSize && _bitCount==resolution.BitCount) {
-                                streamConfig.SetFormat(_mediaType);
-                                break;
+                                if(!_hasPreferredSubType || _mediaType.subType==preferredSubType) {
+                                    if(streamConfig.SetFormat(_mediaType)>=0) {
+                                        return;
+                                    }
+                                } else if(_fallbackIndex<0) {
+                                    _fallbackIndex=_index;
+                                }
                             }
                         } catch {
                         } finally {
                             if(_mediaType!=null) {
                                 DsUtils.FreeAMMediaType(_mediaType);
+                            }
+                        }
+                    }
+
+                    // Prefer a media type whose subtype matches the capture graph so that
+                    // RenderStream does not have to insert a converter or fail outright.
+                    if(_fallbackIndex>=0) {
+                        AMMediaType _fallback=null;
+                        try {
+                            if(streamConfig.GetStreamCaps(_fallbackIndex, out _fallback, _capsPtr)==0 && _fallback!=null) {
+                                streamConfig.SetFormat(_fallback);
+                            }
+                        } catch {
+                        } finally {
+                            if(_fallback!=null) {
+                                DsUtils.FreeAMMediaType(_fallback);
                             }
                         }
                     }

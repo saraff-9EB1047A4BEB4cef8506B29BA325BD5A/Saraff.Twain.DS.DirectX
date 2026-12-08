@@ -46,7 +46,7 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
         protected override Collection<ushort> CoreValues {
             get {
                 var _devices=this.Devices();
-                var _capability=_devices?.SnapshotResolution ?? _devices?.SnapshotCapabilities?.FirstOrDefault();
+                var _capability=_devices?.ActiveResolution ?? _devices?.ActiveCapabilities?.FirstOrDefault();
                 return new Collection<ushort> { (ushort)(_capability?.BitCount ?? 24) };
             }
         }

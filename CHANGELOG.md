@@ -1,5 +1,54 @@
 # Changelog
 
+## 1.0.31 — 2026-12-08
+
+### Fixed
+
+- Video preview could stall on the first frame when a non-default frame size mapped to a
+  media subtype different from the graph's subtype (RGB24/MJPG). Format selection now
+  prefers the graph's own media subtype before falling back to the first size match.
+- `Saraff.Twain.FsSample` rebuilt the `Frame` list from the wrong mode after `Refresh` or
+  `Cancel`, because the data source was left at the file-system root after the camera list
+  was restored. The selected Snapshot/Video directory is re-applied before the frame sizes
+  are enumerated, so a Video session keeps its mode and the chosen size.
+- Switching `Saraff.Twain.FsSample` to a data source whose `DAT_FILESYSTEM` returns
+  `BadProtocol`/`OperationError` no longer leaves the previous camera and mode lists on
+  screen. Any file-system failure is treated as "unavailable": the lists are cleared and
+  the controls are hidden.
+
+### Changed
+
+- Bumped the DS and all four installers to `1.0.31`; bumped `Saraff.Twain.FsSample` to
+  `1.0.4`.
+
+## 1.0.30 — 2026-12-08
+
+### Added
+
+- Mode-scoped frame-size selection: the vendor capabilities `0x9002` (`FrameWidth`),
+  `0x9003` (`FrameHeight`) and `0x9004` (`FrameBpp`) now enumerate and apply the still-pin
+  formats for `TWFY_CAMERA` and the video-pin formats for `TWFY_CAMERAPREVIEW`, falling
+  back to video formats when a camera has no still pin.
+- Snapshot and video frame sizes are stored independently (`SourceSnapshotResolution`,
+  `SourceVideoResolution`) and restored when capabilities are queried and when the Source
+  is enabled. Setting a frame size on a running preview restarts the device so the change
+  applies to subsequent frames.
+- The active format defaults deterministically to the first (largest) supported size, so
+  the reported current capability matches the delivered frames.
+- `Saraff.Twain.FsSample` 1.0.2 adds a `Frame` selector: camera and Snapshot/Video mode
+  still come from `DAT_FILESYSTEM`, while the frame size uses the mode-scoped
+  `0x9002..0x9004` capabilities after detecting the DirectX DS through
+  `CAP_CUSTOMINTERFACEGUID`.
+
+### Fixed
+
+- An empty active frame-size list no longer risks an index error when a capability is set.
+
+### Changed
+
+- Bumped the DS and all four installers to `1.0.30`; bumped `Saraff.Twain.FsSample` to
+  `1.0.2`.
+
 ## 1.0.29 — 2026-12-08
 
 ### Fixed

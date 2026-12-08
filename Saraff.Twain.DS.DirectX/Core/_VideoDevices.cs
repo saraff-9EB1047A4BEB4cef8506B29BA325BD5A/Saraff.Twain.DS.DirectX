@@ -167,6 +167,83 @@ namespace Saraff.Twain.DS.DirectX.Core {
 
         public VideoCapabilities[] VideoCapabilities => this.Current?.VideoCapabilities ?? new VideoCapabilities[0];
 
+        public VideoCapabilities[] ActiveCapabilities {
+            get {
+                var _device=this.Current;
+                if(_device==null) {
+                    return new VideoCapabilities[0];
+                }
+                return FrameSizePolicy.SelectActive(
+                    this.UseSnapshot,
+                    this.IsSnapshotSupported,
+                    _device.SnapshotCapabilities,
+                    _device.VideoCapabilities);
+            }
+        }
+
+        public VideoCapabilities ActiveResolution {
+            get {
+                var _device=this.Current;
+                if(_device==null) {
+                    return null;
+                }
+                this._EnsureActiveResolutionRestored(_device);
+                var _value=this.IsSnapshotActive
+                    ? _device.SnapshotResolution
+                    : _device.VideoResolution;
+                return _value ?? this.ActiveCapabilities.FirstOrDefault();
+            }
+            set {
+                var _device=this.Current;
+                if(_device==null || value==null) {
+                    return;
+                }
+
+                if(this.IsSnapshotActive) {
+                    if(_device.SnapshotResolution==value) {
+                        return;
+                    }
+                    _device.SnapshotResolution=value;
+                    if(this.PersistentServise!=null) {
+                        this.PersistentServise.SourceSnapshotResolution=value.FrameSize;
+                    }
+                } else {
+                    if(_device.VideoResolution==value) {
+                        return;
+                    }
+                    _device.VideoResolution=value;
+                    if(this.PersistentServise!=null) {
+                        this.PersistentServise.SourceVideoResolution=value.FrameSize;
+                    }
+                }
+
+                this._ApplyIfRunning(_device);
+            }
+        }
+
+        public void RestoreActiveResolution() {
+            var _device=this.Current;
+            if(_device!=null) {
+                this._EnsureActiveResolutionRestored(_device);
+            }
+        }
+
+        private void _EnsureActiveResolutionRestored(VideoDevice device) {
+            if(this.IsSnapshotActive) {
+                if(device.SnapshotResolution==null) {
+                    var _size=this.PersistentServise?.SourceSnapshotResolution ?? Size.Empty;
+                    if(!_size.IsEmpty) {
+                        device.SnapshotResolution=FrameSizePolicy.MatchSize(device.SnapshotCapabilities, _size);
+                    }
+                }
+            } else if(device.VideoResolution==null) {
+                var _size=this.PersistentServise?.SourceVideoResolution ?? Size.Empty;
+                if(!_size.IsEmpty) {
+                    device.VideoResolution=FrameSizePolicy.MatchSize(device.VideoCapabilities, _size);
+                }
+            }
+        }
+
         public event EventHandler<VideoFrameEventArgs> NewFrame;
 
         public event EventHandler<VideoFrameEventArgs> SnapshotFrame;
@@ -176,6 +253,18 @@ namespace Saraff.Twain.DS.DirectX.Core {
         private bool IsSnapshotSupported =>
             (this.Current?.ProvideSnapshots ?? false) &&
             (this.Current?.SnapshotCapabilities?.Length ?? 0)>0;
+
+        private bool IsSnapshotActive =>
+            FrameSizePolicy.IsSnapshotActive(this.UseSnapshot, this.IsSnapshotSupported);
+
+        private void _ApplyIfRunning(VideoDevice device) {
+            if(!(device?.IsRunning ?? false)) {
+                return;
+            }
+            device.SignalToStop();
+            device.WaitForStop();
+            device.Start();
+        }
 
         [IoC.ServiceRequired]
         public IPersistent PersistentServise { get; set; }

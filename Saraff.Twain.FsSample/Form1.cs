@@ -43,6 +43,7 @@ namespace Saraff.Twain.FsSample {
         private readonly ISampleLog _log;
         private readonly FsTwainSession _session;
         private readonly CameraList _cameraList;
+        private readonly ICapabilityAccessor _capabilities;
         private readonly StatusStrip _statusStrip = new StatusStrip();
         private readonly ToolStripStatusLabel _dsStatus = new ToolStripStatusLabel();
         private readonly ToolStripStatusLabel _cameraStatus = new ToolStripStatusLabel();
@@ -51,7 +52,9 @@ namespace Saraff.Twain.FsSample {
         private readonly ToolStripStatusLabel _filesStatus = new ToolStripStatusLabel();
         private readonly ToolStripStatusLabel _messageStatus = new ToolStripStatusLabel();
         private readonly Timer _acquireWatchdog = new Timer { Interval = 30000 };
+        private FrameSizeCatalog _frameSizeCatalog;
         private bool _suppressSelection;
+        private bool _suppressFrameSize;
         private bool _isAcquiring;
 
         public Form1() {
@@ -63,6 +66,7 @@ namespace Saraff.Twain.FsSample {
             this._log = new SampleLog(this._PostStatus);
             this._session = new FsTwainSession(this.twain32, this._log);
             this._cameraList = new CameraList(this._session.CreateFileSystem());
+            this._capabilities = this._session.CreateCapabilityAccessor();
 
             this.twain32.AcquireError += this._AcquireError;
             this.twain32.AcquireCompleted += this._AcquireCompleted;
@@ -70,6 +74,7 @@ namespace Saraff.Twain.FsSample {
             this.dsToolStripComboBox.SelectedIndexChanged += this._DsSelectedIndexChanged;
             this.cameraToolStripComboBox.SelectedIndexChanged += this._CameraSelectedIndexChanged;
             this.modeToolStripComboBox.SelectedIndexChanged += this._ModeSelectedIndexChanged;
+            this.frameSizeToolStripComboBox.SelectedIndexChanged += this._FrameSizeSelectedIndexChanged;
             this._acquireWatchdog.Tick += this._AcquireWatchdogTick;
             this.FormClosed += this._FormClosed;
         }
@@ -195,6 +200,7 @@ namespace Saraff.Twain.FsSample {
                 this._messageStatus.Text = "DAT_FILESYSTEM is not supported by the selected data source.";
                 this._log.Warn("DAT_FILESYSTEM is not supported; camera selection is unavailable.");
                 this._UpdateCameraStatus();
+                this._UpdateFrameSizes();
                 return;
             }
 
@@ -210,9 +216,13 @@ namespace Saraff.Twain.FsSample {
             if(this._cameraList.Current != null) {
                 this._SelectCameraInCombo(this._cameraList.Current);
             }
+            if(!this._isAcquiring) {
+                this._ApplyCurrentMode();
+            }
             this._UpdateModeCombo();
 
             this._UpdateCameraStatus();
+            this._UpdateFrameSizes();
             if(this._cameraList.Cameras.Count == 0) {
                 this._messageStatus.Text = "No TWFY_CAMERA entries reported by the data source.";
             }
@@ -292,6 +302,7 @@ namespace Saraff.Twain.FsSample {
                 }
                 this._UpdateModeCombo();
                 this._UpdateCameraStatus();
+                this._UpdateFrameSizes();
                 this._log.Info($"Capture mode set to {(_useSnapshot ? "Snapshot" : "Video")}.");
             });
         }
@@ -330,6 +341,7 @@ namespace Saraff.Twain.FsSample {
                 this._cameraList.Select(_camera);
                 this._UpdateModeCombo();
                 this._UpdateCameraStatus();
+                this._UpdateFrameSizes();
                 this._log.Info($"Camera set to {_camera.Path}.");
             });
         }
@@ -452,6 +464,9 @@ namespace Saraff.Twain.FsSample {
             this.modeToolStripComboBox.Enabled = !acquiring
                 && this._cameraList.SupportsFileSystem
                 && this._cameraList.CurrentPreview != null;
+            this.frameSizeToolStripComboBox.Enabled = !acquiring
+                && this._frameSizeCatalog != null
+                && !this._frameSizeCatalog.IsEmpty;
             this.refreshToolStripButton.Enabled = !acquiring && this._cameraList.SupportsFileSystem;
             this._acquireWatchdog.Stop();
             if(acquiring && this._cameraList.UseSnapshot) {
@@ -519,6 +534,96 @@ namespace Saraff.Twain.FsSample {
             this._filesStatus.Text = _current != null ? $"Files: {_current.NumberOfFiles}" : "Files: -";
         }
 
+        private void _ApplyCurrentMode() {
+            var _camera=this._cameraList.Current;
+            if(_camera==null) {
+                return;
+            }
+
+            try {
+                // CameraList.Refresh restores Current/UseSnapshot but leaves the data
+                // source at the root directory; re-apply the directory so the source
+                // actually runs in the mode shown by the UI.
+                this._cameraList.SelectMode(_camera, this._cameraList.UseSnapshot);
+            } catch(Exception _ex) {
+                if(this._cameraList.UseSnapshot) {
+                    throw;
+                }
+                this._log.Warn($"Cannot restore Video mode, falling back to Snapshot: {_ex.Message}");
+                this._cameraList.SelectMode(_camera, true);
+            }
+        }
+
+        private void _UpdateFrameSizes() {
+            var _supported = this._cameraList.SupportsFileSystem
+                && this._cameraList.Current != null
+                && this._session.IsDirectXDataSource();
+
+            this._suppressFrameSize = true;
+            try {
+                this.frameSizeToolStripComboBox.Items.Clear();
+                this.frameSizeToolStripComboBox.SelectedIndex = -1;
+            } finally {
+                this._suppressFrameSize = false;
+            }
+            this._frameSizeCatalog = null;
+
+            if(this._isAcquiring || !_supported) {
+                this.frameSizeToolStripLabel.Visible = false;
+                this.frameSizeToolStripComboBox.Visible = false;
+                this.frameSizeToolStripComboBox.Enabled = false;
+                return;
+            }
+
+            this._frameSizeCatalog = FrameSizeCatalog.Build(this._capabilities, this._log);
+            this._suppressFrameSize = true;
+            try {
+                foreach(var _item in this._frameSizeCatalog.Items) {
+                    this.frameSizeToolStripComboBox.Items.Add(_item);
+                }
+                if(this._frameSizeCatalog.Selected.HasValue) {
+                    var _index = this._IndexOfFrameSize(this._frameSizeCatalog.Selected.Value);
+                    if(_index >= 0) {
+                        this.frameSizeToolStripComboBox.SelectedIndex = _index;
+                    }
+                }
+            } finally {
+                this._suppressFrameSize = false;
+            }
+
+            var _hasItems = !this._frameSizeCatalog.IsEmpty;
+            this.frameSizeToolStripLabel.Visible = _hasItems;
+            this.frameSizeToolStripComboBox.Visible = _hasItems;
+            this.frameSizeToolStripComboBox.Enabled = _hasItems;
+            if(!_hasItems) {
+                this._messageStatus.Text = "The data source reported no frame sizes.";
+            }
+        }
+
+        private int _IndexOfFrameSize(FrameSize frameSize) {
+            for(var i = 0; i < this.frameSizeToolStripComboBox.Items.Count; i++) {
+                if(this.frameSizeToolStripComboBox.Items[i] is FrameSize _item && _item == frameSize) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private void _FrameSizeSelectedIndexChanged(object sender, EventArgs e) {
+            if(this._suppressFrameSize || this._isAcquiring) {
+                return;
+            }
+            if(!(this.frameSizeToolStripComboBox.SelectedItem is FrameSize _frameSize)) {
+                return;
+            }
+
+            this._Run("Apply frame size", () => {
+                FrameSizeCatalog.Apply(this._capabilities, _frameSize, this._log);
+                this._messageStatus.Text = $"Frame size set to {_frameSize}.";
+                this._log.Info($"Frame size set to {_frameSize}.");
+            });
+        }
+
         private void _PostStatus(string message) {
             if(this.IsDisposed) {
                 return;
@@ -569,6 +674,7 @@ namespace Saraff.Twain.FsSample {
             this.dsToolStripComboBox.SelectedIndexChanged -= this._DsSelectedIndexChanged;
             this.cameraToolStripComboBox.SelectedIndexChanged -= this._CameraSelectedIndexChanged;
             this.modeToolStripComboBox.SelectedIndexChanged -= this._ModeSelectedIndexChanged;
+            this.frameSizeToolStripComboBox.SelectedIndexChanged -= this._FrameSizeSelectedIndexChanged;
             this._acquireWatchdog.Tick -= this._AcquireWatchdogTick;
             this._acquireWatchdog.Stop();
             this._acquireWatchdog.Dispose();

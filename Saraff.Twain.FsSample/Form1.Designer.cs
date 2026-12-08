@@ -67,6 +67,8 @@ namespace Saraff.Twain.FsSample {
             this.cameraToolStripComboBox = new System.Windows.Forms.ToolStripComboBox();
             this.modeToolStripLabel = new System.Windows.Forms.ToolStripLabel();
             this.modeToolStripComboBox = new System.Windows.Forms.ToolStripComboBox();
+            this.frameSizeToolStripLabel = new System.Windows.Forms.ToolStripLabel();
+            this.frameSizeToolStripComboBox = new System.Windows.Forms.ToolStripComboBox();
             this.refreshToolStripButton = new System.Windows.Forms.ToolStripButton();
             this.twain32 = new Saraff.Twain.Twain32(this.components);
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
@@ -84,7 +86,7 @@ namespace Saraff.Twain.FsSample {
             this.toolStripPanel1.Name = "toolStripPanel1";
             this.toolStripPanel1.Orientation = System.Windows.Forms.Orientation.Horizontal;
             this.toolStripPanel1.RowMargin = new System.Windows.Forms.Padding(3, 0, 0, 0);
-            this.toolStripPanel1.Size = new System.Drawing.Size(800, 25);
+            this.toolStripPanel1.Size = new System.Drawing.Size(1000, 25);
             // 
             // toolStrip1
             // 
@@ -99,10 +101,12 @@ namespace Saraff.Twain.FsSample {
             this.cameraToolStripComboBox,
             this.modeToolStripLabel,
             this.modeToolStripComboBox,
+            this.frameSizeToolStripLabel,
+            this.frameSizeToolStripComboBox,
             this.refreshToolStripButton});
             this.toolStrip1.Location = new System.Drawing.Point(5, 0);
             this.toolStrip1.Name = "toolStrip1";
-            this.toolStrip1.Size = new System.Drawing.Size(680, 25);
+            this.toolStrip1.Size = new System.Drawing.Size(1000, 25);
             this.toolStrip1.TabIndex = 0;
             // 
             // acquireToolStripButton
@@ -173,6 +177,21 @@ namespace Saraff.Twain.FsSample {
             this.modeToolStripComboBox.Size = new System.Drawing.Size(90, 25);
             this.modeToolStripComboBox.Visible = false;
             // 
+            // frameSizeToolStripLabel
+            // 
+            this.frameSizeToolStripLabel.Name = "frameSizeToolStripLabel";
+            this.frameSizeToolStripLabel.Size = new System.Drawing.Size(45, 22);
+            this.frameSizeToolStripLabel.Text = "Frame:";
+            this.frameSizeToolStripLabel.Visible = false;
+            // 
+            // frameSizeToolStripComboBox
+            // 
+            this.frameSizeToolStripComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.frameSizeToolStripComboBox.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.frameSizeToolStripComboBox.Name = "frameSizeToolStripComboBox";
+            this.frameSizeToolStripComboBox.Size = new System.Drawing.Size(150, 25);
+            this.frameSizeToolStripComboBox.Visible = false;
+            // 
             // refreshToolStripButton
             // 
             this.refreshToolStripButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
@@ -194,7 +213,7 @@ namespace Saraff.Twain.FsSample {
             this.pictureBox1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pictureBox1.Location = new System.Drawing.Point(0, 25);
             this.pictureBox1.Name = "pictureBox1";
-            this.pictureBox1.Size = new System.Drawing.Size(800, 425);
+            this.pictureBox1.Size = new System.Drawing.Size(1000, 425);
             this.pictureBox1.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.pictureBox1.TabIndex = 1;
             this.pictureBox1.TabStop = false;
@@ -207,7 +226,7 @@ namespace Saraff.Twain.FsSample {
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(1000, 450);
             this.Controls.Add(this.pictureBox1);
             this.Controls.Add(this.toolStripPanel1);
             this.Name = "Form1";
@@ -235,6 +254,8 @@ namespace Saraff.Twain.FsSample {
         private System.Windows.Forms.ToolStripComboBox cameraToolStripComboBox;
         private System.Windows.Forms.ToolStripLabel modeToolStripLabel;
         private System.Windows.Forms.ToolStripComboBox modeToolStripComboBox;
+        private System.Windows.Forms.ToolStripLabel frameSizeToolStripLabel;
+        private System.Windows.Forms.ToolStripComboBox frameSizeToolStripComboBox;
         private System.Windows.Forms.ToolStripButton refreshToolStripButton;
         private Saraff.Twain.Twain32 twain32;
         private System.Windows.Forms.PictureBox pictureBox1;

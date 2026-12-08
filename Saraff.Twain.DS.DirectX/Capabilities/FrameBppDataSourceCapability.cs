@@ -36,6 +36,7 @@ using System.Linq;
 using System.Text;
 using Saraff.Twain.DS.Capabilities;
 using Saraff.Twain.DS.DirectX.ComponentModel;
+using Saraff.Twain.DS.DirectX.Core;
 
 namespace Saraff.Twain.DS.DirectX.Capabilities {
 
@@ -44,28 +45,30 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
 
         #region EnumDataSourceCapability
 
-        protected override Collection<int> CoreValues => new Collection<int>(this.SnapshotBpp.ToList());
+        protected override Collection<int> CoreValues =>
+            new Collection<int>(FrameSizePolicy.GetBitCounts(this.Devices.ActiveCapabilities, this.ActiveWidth, this.ActiveHeight).ToList());
 
         protected override int CurrentIndexCore {
             get {
-                var _snapshot = this.Devices.SnapshotResolution;
-                if(_snapshot == null) {
-                    return this.DefaultIndexCore;
-                }
-                return this.SnapshotBpp
-                    .Select((x, i) => new { Element = x, Index = i })
-                    .FirstOrDefault(x => x.Element == _snapshot.BitCount)?.Index ?? this.DefaultIndexCore;
+                var _bitCount=this.Devices.ActiveResolution?.BitCount;
+                return _bitCount.HasValue
+                    ? FrameSizePolicy.IndexOf(FrameSizePolicy.GetBitCounts(this.Devices.ActiveCapabilities, this.ActiveWidth, this.ActiveHeight), _bitCount.Value)
+                    : this.DefaultIndexCore;
             }
             set {
-                var _device = this.Devices.Current;
-                if(_device==null) {
+                var _capabilities=this.Devices.ActiveCapabilities;
+                var _bitCounts=FrameSizePolicy.GetBitCounts(_capabilities, this.ActiveWidth, this.ActiveHeight);
+                if(value<0 || value>=_bitCounts.Count) {
                     return;
                 }
-                var _width = this.SnapshotWidth;
-                var _height = this.SnapshotHeight;
-                var _bpp = this.SnapshotBpp.ElementAt(value);
-                this.Devices.SnapshotResolution = this.Devices.SnapshotCapabilities
-                    .FirstOrDefault(x => x.FrameSize.Width == _width && x.FrameSize.Height == _height && x.BitCount == _bpp);
+                var _resolution=FrameSizePolicy.Find(
+                    _capabilities,
+                    this.ActiveWidth,
+                    this.ActiveHeight,
+                    _bitCounts[value]);
+                if(_resolution!=null) {
+                    this.Devices.ActiveResolution=_resolution;
+                }
             }
         }
 
@@ -76,20 +79,12 @@ namespace Saraff.Twain.DS.DirectX.Capabilities {
         [IoC.ServiceRequired]
         public IVideoDevices Devices { get; set; }
 
-        private int SnapshotWidth => (int)this.DS[(TwCap)0x9002].Value;
+        private int ActiveWidth =>
+            this.Devices.ActiveResolution?.FrameSize.Width
+            ?? FrameSizePolicy.GetWidths(this.Devices.ActiveCapabilities).FirstOrDefault();
 
-        private int SnapshotHeight => (int)this.DS[(TwCap)0x9003].Value;
-
-        private IEnumerable<int> SnapshotBpp {
-            get {
-                var _width = this.SnapshotWidth;
-                var _height = this.SnapshotHeight;
-                return this.Devices.SnapshotCapabilities
-                    .Where(x => x.FrameSize.Width == _width && x.FrameSize.Height == _height)
-                    .Select(x => x.BitCount)
-                    .Distinct()
-                    .OrderByDescending(x => x);
-            }
-        }
+        private int ActiveHeight =>
+            this.Devices.ActiveResolution?.FrameSize.Height
+            ?? FrameSizePolicy.GetHeights(this.Devices.ActiveCapabilities, this.ActiveWidth).FirstOrDefault();
     }
 }

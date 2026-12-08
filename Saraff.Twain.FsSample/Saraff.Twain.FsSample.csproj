@@ -21,9 +21,9 @@
     <Product>Saraff DirectX DS File System Sample</Product>
     <Company>SARAFF SOFTWARE</Company>
     <Copyright>Copyright © SARAFF 2019-2026</Copyright>
-    <Version>1.0.1.0</Version>
-    <AssemblyVersion>1.0.1.0</AssemblyVersion>
-    <FileVersion>1.0.1.0</FileVersion>
+    <Version>1.0.4.0</Version>
+    <AssemblyVersion>1.0.4.0</AssemblyVersion>
+    <FileVersion>1.0.4.0</FileVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">

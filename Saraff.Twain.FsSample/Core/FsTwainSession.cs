@@ -31,6 +31,7 @@
  */
 using System;
 using Saraff.Twain;
+using Saraff.Twain.FsSample.Capabilities;
 using Saraff.Twain.FsSample.Logging;
 
 namespace Saraff.Twain.FsSample.Core {
@@ -62,6 +63,32 @@ namespace Saraff.Twain.FsSample.Core {
         }
 
         public ICameraFileSystem CreateFileSystem() => new CameraFileSystemAdapter(this._twain);
+
+        public ICapabilityAccessor CreateCapabilityAccessor() => new Twain32CapabilityAccessor(this._twain);
+
+        public bool IsDirectXDataSource() {
+            try {
+                var _customInterfaceGuid = this._twain.Capabilities.CustomInterfaceGuid;
+                if(!_customInterfaceGuid.IsSupported(TwQC.Get)) {
+                    this._log.Info("CAP_CUSTOMINTERFACEGUID is not supported by the selected data source.");
+                    return false;
+                }
+
+                var _guid = CustomCapabilities.NormalizeGuid(_customInterfaceGuid.GetCurrent());
+                var _isDirectX = string.Equals(
+                    _guid,
+                    CustomCapabilities.DataSourceGuid,
+                    StringComparison.OrdinalIgnoreCase);
+
+                this._log.Info(_isDirectX
+                    ? "DirectX data source detected."
+                    : $"Custom interface GUID {_guid} does not belong to the DirectX data source.");
+                return _isDirectX;
+            } catch(Exception _ex) {
+                this._log.Warn($"Cannot read CAP_CUSTOMINTERFACEGUID: {_ex.Message}");
+                return false;
+            }
+        }
 
         public bool OpenDsm() {
             var _opened = this._twain.OpenDSM();

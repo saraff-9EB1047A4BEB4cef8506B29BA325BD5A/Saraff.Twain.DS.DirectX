@@ -64,6 +64,41 @@ namespace Saraff.Twain.FsSample.Tests {
         }
 
         [Fact]
+        public void Refresh_WhenChangeDirectoryFailsWithOperationError_ReportsUnsupported() {
+            var _fileSystem = new FakeCameraFileSystem {
+                IsSupported = true,
+                ChangeDirectoryHandler = path => throw new CameraFileSystemException(TwCC.OperationError, TwRC.Failure)
+            };
+            var _list = new CameraList(_fileSystem);
+
+            _list.Refresh();
+
+            Assert.False(_list.SupportsFileSystem);
+            Assert.Empty(_list.Cameras);
+            Assert.Null(_list.Current);
+            Assert.Equal(0, _fileSystem.GetEntriesCallCount);
+        }
+
+        [Fact]
+        public void Refresh_WhenSourceStopsSupportingFileSystem_ClearsPreviousCameras() {
+            var _camera = _Camera("cam-a", 1);
+            var _fileSystem = new FakeCameraFileSystem {
+                IsSupported = true,
+                Entries = new[] { _camera }
+            };
+            var _list = new CameraList(_fileSystem);
+            _list.Refresh();
+            Assert.Single(_list.Cameras);
+
+            _fileSystem.ChangeDirectoryHandler = path => throw new CameraFileSystemException(TwCC.OperationError, TwRC.Failure);
+            _list.Refresh();
+
+            Assert.False(_list.SupportsFileSystem);
+            Assert.Empty(_list.Cameras);
+            Assert.Null(_list.Current);
+        }
+
+        [Fact]
         public void Refresh_PairsCameraAndPreviewByGroupMask() {
             var _cameraA = _Camera("cam-a", 1);
             var _cameraB = _Camera("cam-b", 2);
